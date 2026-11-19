@@ -59,9 +59,8 @@ in {
 
   boot.supportedFilesystems = ["zfs"];
   boot.zfs.forceImportRoot = false;
-  # zdata lives on sda; without this only zroot is guaranteed to import, so
-  # zdata's datasets never mount and the host drops into emergency mode
-  boot.zfs.extraPools = ["zdata"];
+  # import both data pools alongside zroot so their datasets can mount during boot
+  boot.zfs.extraPools = ["zdata" "zservices"];
   # cap ARC at 2GB: default is 50% of RAM and slow to release,
   # which on 8GB with mongodb running is an OOM waiting to happen
   boot.kernelParams = ["zfs.zfs_arc_max=2147483648"];
@@ -103,11 +102,11 @@ in {
     lokiUrl = "http://100.64.0.1:3100";
   };
 
-  # docker for OCI containers; state on the sda pool, container logs to the
-  # journal for alloy
+  # docker for OCI containers; recreateable layers live on zservices while
+  # service bind mounts use their own datasets, container logs go to alloy
   docker = {
     enable = true;
-    dataRoot = "/zdata/docker";
+    dataRoot = "/zservices/docker";
   };
 
   virtualisation.oci-containers = {
@@ -117,7 +116,7 @@ in {
         image = "ghcr.io/atuinsh/atuin:18.24.4";
         cmd = ["start"];
         ports = ["127.0.0.1:8888:8888"];
-        volumes = ["/zdata/atuin/config:/config"];
+        volumes = ["/zservices/atuin/config:/config"];
         environment = {
           ATUIN_HOST = "0.0.0.0";
           ATUIN_PORT = "8888";
@@ -132,7 +131,7 @@ in {
       vaultwarden = {
         image = "ghcr.io/dani-garcia/vaultwarden:1.37.5-alpine";
         ports = ["100.64.0.2:8222:80"];
-        volumes = ["/zdata/vaultwarden:/data"];
+        volumes = ["/zservices/vaultwarden:/data"];
         environment = {
           DOMAIN = "https://vault.zeetech.io";
           SIGNUPS_ALLOWED = "false";
@@ -147,8 +146,8 @@ in {
   };
 
   systemd.tmpfiles.rules = [
-    "d /zdata/atuin/config 0750 1000 1000 - -"
-    "d /zdata/vaultwarden 0750 root root - -"
+    "d /zservices/atuin/config 0750 1000 1000 - -"
+    "d /zservices/vaultwarden 0750 root root - -"
   ];
 
   # self-hosted atproto PDS, built from the release in the pesque flake
@@ -157,8 +156,8 @@ in {
     image = "ghcr.io/zeeetech/pesque:1.15.7";
     uid = 991;
     gid = 989;
-    dataDir = "/zdata/pesque";
-    requiredMounts = ["/zdata"];
+    dataDir = "/zservices/pesque";
+    requiredMounts = ["/zservices"];
     port = 4000;
     listenAddress = "100.64.0.2";
   };
@@ -173,12 +172,12 @@ in {
   };
 
   # self-hosted tangled knot: a git server whose auth layer is the atproto
-  # social graph. state (repos + sealed keys) on the sda pool for zfs
-  # snapshots, which the vps has none of. yby has no inbound path, so caddy on
+  # social graph. state (repos + sealed keys) on zservices for zfs snapshots,
+  # which the vps has none of. yby has no inbound path, so caddy on
   # eveo fronts the http api and a tcp relay there carries git-over-ssh.
   services.tangled.knot-rs = {
     enable = true;
-    stateDir = "/zdata/knot";
+    stateDir = "/zservices/knot";
     # eveo is the only thing that reaches it, and only over the tailnet
     openFirewall = false;
     environmentFile = "/etc/knot/knot.env";
@@ -204,7 +203,7 @@ in {
       # between each other, so stay sha1 or the mirror plan breaks
       git.object_format = "sha1";
       # lfs on, same as forgejo
-      lfs.store_path = "/zdata/knot/lfs";
+      lfs.store_path = "/zservices/knot/lfs";
       # no tls on the knot itself: caddy terminates it. a plain tcp frontend
       # can't proxy quic, so http3 would just bind an unreachable udp port
       tls.http3 = false;
@@ -232,8 +231,8 @@ in {
     image = "ghcr.io/zoedsoupe/tela:0.3.0";
     uid = 994;
     gid = 994;
-    dataDir = "/zdata/tela";
-    requiredMounts = ["/zdata"];
+    dataDir = "/zservices/tela";
+    requiredMounts = ["/zservices"];
     port = 4013;
     environment = {
       PHX_SERVER = "true";
@@ -253,12 +252,12 @@ in {
       enable = true;
       package = pitacoRelease;
       command = "bin/server";
-      stateDir = "/zdata/pitaco";
+      stateDir = "/zservices/pitaco";
       environment = {
         PHX_SERVER = "true";
         PHX_HOST = "pitaco.zeetech.io";
         PORT = "4011";
-        DATABASE_PATH = "/zdata/pitaco/pitaco.db";
+        DATABASE_PATH = "/zservices/pitaco/pitaco.db";
         RELEASE_DISTRIBUTION = "none";
         RELEASE_COOKIE = "pitaco";
         RELEASE_NODE = "palpite@127.0.0.1";
@@ -290,14 +289,14 @@ in {
     port = 4013;
     uid = 992;
     gid = 992;
-    dataDir = "/zdata/quintal";
-    requiredMounts = ["/zdata" "/zdata/backups"];
+    dataDir = "/zservices/quintal";
+    requiredMounts = ["/zservices" "/zservices/backups"];
     environmentFiles = ["/etc/phoenix/quintal.env"];
   };
   services.quintal.hostname = "quintal.blog.br";
 
   # taina, the community private-cloud server: tailnet-only. the sqlite db
-  # lives on the sda pool; blobs and backups stay on their own datasets. the
+  # and blobs share zdata; backups live on zservices. the
   # session key lives outside the data dataset, in a root-owned env file like
   # knot's and the phoenix apps' secrets (/etc/taina/taina.env, see README).
   services.beam.containers.taina = {
@@ -308,34 +307,34 @@ in {
     port = 4014;
     listenAddress = "100.64.0.2";
     dataDir = "/zdata/taina";
-    requiredMounts = ["/zdata"];
+    requiredMounts = ["/zdata" "/zservices"];
   };
 
   services.taina = {
     hostname = "solaria.taina.dev.br";
     scheme = "https";
     storageDir = "/zdata/ybira";
-    backupDir = "/zdata/backups";
+    backupDir = "/zservices/backups";
     backup.enable = true;
   };
 
-  # warn before the sda data disk (spinning rust) dies; smartctl for manual checks
+  # watch both spinning data disks; smartctl for manual checks
   services.smartd.enable = true;
   environment.systemPackages = with pkgs; [smartmontools];
 
   zfsDatasets = {
     # "zroot/forgejo" = "/var/lib/forgejo";
-    "zdata/pesque" = "/zdata/pesque";
-    "zdata/pitaco" = "/zdata/pitaco";
-    # "zdata/quintal" = "/zdata/quintal";
     "zdata/taina" = "/zdata/taina";
     "zdata/ybira" = "/zdata/ybira";
-    "zdata/backups" = "/zdata/backups";
-    "zdata/knot" = "/zdata/knot";
-    "zdata/docker" = "/zdata/docker";
-    "zdata/atuin" = "/zdata/atuin";
-    "zdata/vaultwarden" = "/zdata/vaultwarden";
-    "zdata/tela" = "/zdata/tela";
+    "zservices/pesque" = "/zservices/pesque";
+    "zservices/pitaco" = "/zservices/pitaco";
+    # "zservices/quintal" = "/zservices/quintal";
+    "zservices/backups" = "/zservices/backups";
+    "zservices/knot" = "/zservices/knot";
+    "zservices/docker" = "/zservices/docker";
+    "zservices/atuin" = "/zservices/atuin";
+    "zservices/vaultwarden" = "/zservices/vaultwarden";
+    "zservices/tela" = "/zservices/tela";
   };
 
   # tailnet-facing reverse proxy
