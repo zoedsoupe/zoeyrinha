@@ -13,6 +13,7 @@
       erlang-otp.version = "29";
     })
     go
+    quint
 
     wakatime-cli
     pinentry_mac
