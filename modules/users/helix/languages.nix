@@ -24,12 +24,13 @@ in {
   };
 
   typescript = {
-    helix-names = ["typescript" "javascript"];
+    helix-names = ["typescript" "tsx" "javascript"];
     language-servers = ["typescript-language-server"];
     except-features = ["inlay-hints"];
     formatter.command = "${prettier}/bin/prettier";
     extra-servers = {
       typescript = ["vscode-eslint-language-server" "uwu-colors"];
+      tsx = ["vscode-eslint-language-server" "uwu-colors"];
       javascript = ["vscode-eslint-language-server" "uwu-colors"];
     };
   };

@@ -15,10 +15,9 @@ inputs: let
     builtins.fromJSON (builtins.readFile (pkgs.path + "/pkgs/by-name/he/helix/grammars.json"));
 
   # helix-names double as tree-sitter grammar names, so the enabled languages
-  # map straight onto lockedGrammars keys. bash/dockerfile/toml/yaml are always
-  # kept: shell, docker and those config formats are wanted even without a
-  # language block. the intersect in helix-overlay drops any name nixpkgs does
-  # not ship, keeping the package's grammar-count check consistent.
+  # map straight onto lockedGrammars keys. common grammars without a language
+  # block are always kept. the intersect in helix-overlay drops any name nixpkgs
+  # does not ship, keeping the package's grammar-count check consistent.
   helix-grammar-names = pkgs: host: let
     cfg = import (../hosts + /${host}/custom.nix) {inherit pkgs;};
     langs = import ../modules/users/helix/languages.nix {
@@ -35,7 +34,18 @@ inputs: let
       )
       (builtins.attrNames langs);
   in
-    wanted ++ ["bash" "dockerfile" "toml" "yaml"];
+    wanted ++ [
+      "bash"
+      "c"
+      "dockerfile"
+      "ini"
+      "markdown"
+      "markdown-inline"
+      "php"
+      "sql"
+      "toml"
+      "yaml"
+    ];
 
   # per-host: a host with helix off realises no grammars, one with a handful of
   # languages realises only those
