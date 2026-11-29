@@ -26,6 +26,7 @@
     font-name = "Berkeley Mono";
   };
   gh.enable = true;
+  ocd.enable = true;
   starship.enable = true;
   xplr.enable = true;
   zoxide.enable = true;
@@ -116,6 +117,7 @@
       ${pkgs.krabby}/bin/krabby random 2> /dev/null
       eval "$(/opt/homebrew/bin/brew shellenv)"
       eval "$(atuin init zsh)"
+      alias opencode='ocd'
       alias ls='eza'
       alias tree='eza --tree --git-ignore'
       source <(command fx --init)
