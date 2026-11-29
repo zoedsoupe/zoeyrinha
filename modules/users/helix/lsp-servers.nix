@@ -53,6 +53,10 @@ in {
       command = "${pkgs.clojure-lsp}/bin/clojure-lsp";
     };
 
+    quint-language-server = mkIf (get-lang-config "quint").enable {
+      command = "${pkgs.quint}/bin/quint-language-server";
+    };
+
     rust-analyzer = mkIf (get-lang-config "rust").enable {
       command = "${rust.rust-analyzer}/bin/rust-analyzer";
     };

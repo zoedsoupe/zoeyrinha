@@ -16,6 +16,11 @@ in {
     };
   };
 
+  quint = {
+    helix-names = ["quint"];
+    language-servers = ["quint-language-server"];
+  };
+
   nix = {
     helix-names = ["nix"];
     language-servers = ["nil"];
