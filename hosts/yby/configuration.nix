@@ -241,7 +241,7 @@ in {
   # in /etc/phoenix/<name>.env (see the README), never in the store
   services.beam.containers.zoeyrinha-web = {
     enable = true;
-    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.2.0";
+    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.3.0";
     uid = 993;
     gid = 993;
     port = 4010;
@@ -324,7 +324,7 @@ in {
   # knot's and the phoenix apps' secrets (/etc/taina/taina.env, see README).
   services.beam.containers.taina = {
     enable = true;
-    image = "ghcr.io/taina-labs/taina:v0.9.0";
+    image = "ghcr.io/taina-labs/taina:v0.11.0";
     uid = 989;
     gid = 987;
     port = 4014;
