@@ -6,6 +6,8 @@
     nixos.url = "flake:nixpkgs/nixos-26.05";
     unstable.url = "flake:nixpkgs/nixpkgs-unstable";
 
+    ai-memory.url = "github:akitaonrails/ai-memory";
+
     noctalia-shell = {
       url = "github:noctalia-dev/noctalia-shell";
       inputs.nixpkgs.follows = "nixos";

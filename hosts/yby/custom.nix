@@ -4,7 +4,6 @@
   fzf.enable = false;
   tmux.enable = true;
   gh.enable = true;
-  ocd.enable = false;
   xplr.enable = true;
   zoxide.enable = true;
 

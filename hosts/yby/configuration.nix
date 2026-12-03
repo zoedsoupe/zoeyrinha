@@ -91,6 +91,30 @@ in {
   niri.enable = false;
   nextcloud.enable = false;
 
+  # private project memory: tailnet-only, with state on the sda pool. the
+  # bearer token and OpenCode Go key live in the root-owned env file.
+  services.ai-memory = {
+    enable = true;
+    bind = "100.64.0.2";
+    port = 49374;
+    dataDir = "/zdata/ai-memory";
+    environmentFile = "/etc/ai-memory/ai-memory.env";
+    enableWeb = false;
+    openFirewall = false;
+    settings = {
+      allowed_hosts = ["100.64.0.2" "localhost" "127.0.0.1" "::1"];
+      llm_provider = "opencode";
+      llm_model = "mimo-v2.6-flash";
+      consolidate_on_session_end = true;
+    };
+  };
+
+  systemd.services.ai-memory = {
+    after = ["tailscaled.service"];
+    wants = ["tailscaled.service"];
+    unitConfig.RequiresMountsFor = "/zdata/ai-memory";
+  };
+
   # git forge: source of truth on the tailnet
   forgejo.enable = false;
 
@@ -351,6 +375,7 @@ in {
   zfsDatasets = {
     # "zroot/forgejo" = "/var/lib/forgejo";
     "zdata/pesque" = "/zdata/pesque";
+    "zdata/ai-memory" = "/zdata/ai-memory";
     "zdata/pitaco" = "/zdata/pitaco";
     # "zdata/quintal" = "/zdata/quintal";
     "zdata/taina" = "/zdata/taina";
@@ -384,8 +409,8 @@ in {
     }
   '';
 
-  # PDS + taina + tangled knot + vaultwarden ports
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8222];
+  # PDS + taina + tangled knot + vaultwarden + ai-memory ports
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8222 49374];
 
   # public ingress tunneled through cloudflare: no inbound port, no home ip;
   # cloudflare terminates tls.

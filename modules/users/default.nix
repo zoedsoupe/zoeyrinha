@@ -6,7 +6,6 @@
     ./fzf.nix
     ./gh.nix
     ./ghostty.nix
-    ./ocd.nix
     ./git.nix
     ./helix
     ./starship.nix

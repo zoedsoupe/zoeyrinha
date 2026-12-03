@@ -93,6 +93,7 @@ inputs: let
   }: {
     _module.args = {
       inherit ghostty-themes helix-themes bat-themes starship-themes;
+      ai-memory = inputs.ai-memory.packages.${system}.default;
       unstable = make-pkgs {
         inherit system;
         source = unstable;
@@ -186,6 +187,7 @@ in {
         ../modules/nixos/zfs-datasets.nix
         ../modules/nixos/services
         inputs.beam-overlay.nixosModules.beam
+        inputs.ai-memory.nixosModules.default
         inputs.pesque.nixosModules.pesque
         inputs.quintal.nixosModules.quintal
         inputs.zoeyrinha-web.nixosModules.zoeyrinha-web

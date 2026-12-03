@@ -1,4 +1,4 @@
-{pkgs, ...}: {
+{pkgs, ai-memory, ...}: {
   home.stateVersion = "22.11";
   home.homeDirectory = "/Users/zoedsoupe";
 
@@ -8,6 +8,7 @@
   };
 
   home.packages = with pkgs; [
+    ai-memory
     (pkgs.beam-overlay.mkToolchain {
       elixir.version = "1.20.5";
       erlang-otp.version = "29";
