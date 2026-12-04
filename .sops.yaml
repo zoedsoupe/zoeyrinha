@@ -1,0 +1,17 @@
+keys:
+  - &personal age1naselusw2wt4glc75udl02yazuwsljr754z22647lnrc638lnswqepkl0n
+  - &system age1deyg2km93lg09em8s0c3tlvjy5qwpp5ag8cg9jx32vwh3tv4melqfh2270
+  - &yby age1ltqdvrdjfyv2vgqjy37aljc30jcc8a0c35arlccckyr2hkngpucqen4yca
+
+creation_rules:
+  - path_regex: secrets/yby/[^/]+\.(env|json|yaml)$
+    key_groups:
+      - age:
+          - *personal
+          - *yby
+
+  - path_regex: secrets/personal-mac/[^/]+\.(env|json|yaml)$
+    key_groups:
+      - age:
+          - *personal
+          - *system

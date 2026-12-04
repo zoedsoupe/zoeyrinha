@@ -125,6 +125,7 @@ in {
       inherit pkgs;
       modules = [
         (../hosts + /${host}/configuration.nix)
+        inputs.sops-nix.darwinModules.sops
         home-manager.darwinModules.home-manager
         {
           home-manager = {
@@ -133,6 +134,7 @@ in {
             sharedModules = [
               ../modules/users
               envoluntary.homeModules.default
+              inputs.sops-nix.homeManagerModules.sops
             ];
             users.${user} = mkHM {inherit host system pkgs;};
           };
@@ -182,6 +184,7 @@ in {
       specialArgs = {inherit inputs;};
       modules = [
         (../hosts + /${host}/configuration.nix)
+        inputs.sops-nix.nixosModules.sops
         ../modules/nixos/common.nix
         ../modules/nixos/niri.nix
         ../modules/nixos/zfs-datasets.nix

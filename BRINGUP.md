@@ -60,11 +60,11 @@ the account's `did:plc:...` is the knot owner. a custom handle on your own domai
 `knotOwnerDid` (`hosts/yby/configuration.nix`) is the pesque did. generate the master key once and back it up off-host:
 
 ```sh
-sudo install -d -m 755 /etc/knot
-printf 'KNOT_MASTER_KEY=%s\n' "$(openssl rand -base64 32)" \
-  | sudo tee /etc/knot/knot.env > /dev/null
-sudo chmod 600 /etc/knot/knot.env
+openssl rand -base64 32
 ```
+
+Put the generated value in `KNOT_MASTER_KEY` inside
+`secrets/yby/knot.env` using sops (see [SECRETS.md](SECRETS.md)).
 
 rebuild yby, then register in tangled settings (needs eveo caddy up). clone over ssh on 2222:
 
@@ -76,11 +76,11 @@ git clone ssh://git@knot.zeetech.io:2222/did:plc:<you>/<repo>
 ## 7. taina
 
 ```sh
-sudo install -d -m700 /etc/taina
-printf 'SECRET_KEY_BASE=%s\n' "$(openssl rand -base64 48)" \
-  | sudo tee /etc/taina/taina.env > /dev/null
-sudo chmod 600 /etc/taina/taina.env
+openssl rand -base64 48
 ```
+
+Put the generated value in `SECRET_KEY_BASE` inside
+`secrets/yby/taina.env` using sops.
 
 ## 8. forgejo admin
 
@@ -92,29 +92,27 @@ sudo -u forgejo forgejo admin user create \
 ## 9. phoenix + tunnel
 
 ```sh
-sudo install -m600 /dev/null /etc/phoenix/blog.env      # SECRET_KEY_BASE
-sudo install -m600 /dev/null /etc/phoenix/pitaco.env    # + TMDB_TOKEN
-sudo install -m600 /dev/null /etc/phoenix/paintbox.env
-
 cloudflared tunnel login
 cloudflared tunnel create yby
-sudo install -d -m700 /var/lib/cloudflared
-sudo install -m600 ~/.cloudflared/<uuid>.json /var/lib/cloudflared/credentials.json
 cloudflared tunnel route dns yby zoedsoupe.zeetech.io
 cloudflared tunnel route dns yby pitaco.zeetech.io
 cloudflared tunnel route dns yby paintbox.zeetech.io
 ```
+
+Populate the Phoenix env files and encrypt
+`~/.cloudflared/<uuid>.json` as `secrets/yby/cloudflared.json` using
+[SECRETS.md](SECRETS.md) before rebuilding.
 
 ## 10. siyuan + excalidraw
 
 create SiYuan's access code before rebuilding yby:
 
 ```sh
-sudo install -d -m700 /etc/siyuan
-printf 'SIYUAN_ACCESS_AUTH_CODE=%s\n' "$(openssl rand -base64 32)" \
-  | sudo tee /etc/siyuan/siyuan.env > /dev/null
-sudo chmod 600 /etc/siyuan/siyuan.env
+openssl rand -base64 32
 ```
+
+Put the generated value in `SIYUAN_ACCESS_AUTH_CODE` inside
+`secrets/yby/siyuan.env` using sops.
 
 open `http://notes.yby` and `http://draw.yby` after adding the DNS rewrites above. SiYuan's Docker deployment is browser-only and keeps its workspace in `/zdata/siyuan/workspace`. Excalidraw keeps drawings in browser storage, so export `.excalidraw` files for backups; its self-hosted client has no sharing or collaboration backend.
 

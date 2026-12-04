@@ -3,9 +3,11 @@
 result
 /.lexical/
 
-# secrets never belong in the store or the repo (they live out of band:
-# /etc/phoenix, /var/lib/cloudflared, /etc/knot, tailscale auth keys)
+# plaintext secrets never belong in the store or the repo
 *.env
 *.pem
 *.key
 credentials.json
+
+# dotenv files below secrets/ are encrypted with sops before being committed
+!secrets/**/*.env

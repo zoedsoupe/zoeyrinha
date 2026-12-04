@@ -8,7 +8,8 @@
 # provision once (on any machine, out of band):
 #   cloudflared tunnel login
 #   cloudflared tunnel create yby
-#   install -m 600 ~/.cloudflared/<uuid>.json /var/lib/cloudflared/credentials.json
+#   sops --encrypt --input-type binary --output-type binary \
+#     ~/.cloudflared/<uuid>.json > secrets/yby/cloudflared.json
 #   cloudflared tunnel route dns yby <hostname>
 # then fill cloudflared.apps below and rebuild.
 {
@@ -31,7 +32,7 @@ in {
     credentialsFile = mkOption {
       type = types.path;
       default = "/var/lib/cloudflared/credentials.json";
-      description = "Tunnel credentials json, provisioned out of band.";
+      description = "Tunnel credentials json, decrypted by sops-nix.";
     };
 
     apps = mkOption {

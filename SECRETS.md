@@ -1,0 +1,105 @@
+# secrets
+
+Secrets are edited with [sops](https://getsops.io) and decrypted by
+[sops-nix](https://github.com/Mic92/sops-nix) during system or Home Manager
+activation. Only ciphertext is committed. Plaintext never goes in Nix options
+or `home.sessionVariables`.
+
+## keys
+
+The public recipients and host-specific rules live in `.sops.yaml`. The
+`personal` key can edit and recover every file; each host can decrypt only its
+own files.
+
+Private keys stay out of the repository:
+
+- personal-mac: `~/.config/sops/age/keys.txt`
+- yby: `/var/lib/sops-nix/keys.txt`
+
+Back up the personal private key separately. Losing every recipient's private
+key makes the encrypted files unrecoverable.
+
+## create secrets before switching
+
+Enter the development shell and create every file referenced by the host
+configuration. Nix validates these paths while evaluating, so they must exist
+before `darwin-rebuild` or `nixos-rebuild`.
+
+The development shell sets `SOPS_AGE_KEY_FILE` to the Mac's
+`~/.config/sops/age/keys.txt`, overriding sops' default macOS lookup under
+`~/Library/Application Support`. To run sops outside the development shell,
+export it first:
+
+```sh
+export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+```
+
+```sh
+nix develop
+
+sops secrets/personal-mac/shell.env
+sops secrets/yby/ai-memory.env
+sops secrets/yby/blog.env
+sops secrets/yby/knot.env
+sops secrets/yby/paintbox.env
+sops secrets/yby/pitaco.env
+sops secrets/yby/siyuan.env
+sops secrets/yby/taina.env
+sops secrets/yby/tela.env
+sops secrets/yby/vaultwarden.env
+```
+
+The sops editor discovers the personal age key automatically on the Mac.
+Populate each file by copying values from its existing root-owned `/etc` file;
+do not paste them into Nix files or commit plaintext.
+
+Encrypt the existing Cloudflare tunnel JSON as one binary secret:
+
+```sh
+sops --encrypt \
+  --input-type binary --output-type binary \
+  /var/lib/cloudflared/credentials.json > secrets/yby/cloudflared.json
+```
+
+Run that command where the existing credentials file and a recipient private
+key are available. Alternatively, create `secrets/yby/cloudflared.json` with
+`sops` and paste the JSON into the editor.
+
+## contents
+
+`personal-mac/shell.env` is sourced and exported by new zsh login shells.
+`AI_MEMORY_AUTH_TOKEN` is the first useful value. Add only API tokens needed by
+interactive CLI tools; avoid a global `GH_TOKEN`/`GITHUB_TOKEN`, which would
+override the GitHub CLI's normal authentication for every repository.
+
+The yby files retain the variable names already consumed by their services:
+
+- `ai-memory.env`: `AI_MEMORY_AUTH_TOKEN`, `OPENCODE_API_KEY`, and any existing
+  provider-specific variables.
+- `blog.env`, `paintbox.env`, `pitaco.env`, `taina.env`: Phoenix
+  `SECRET_KEY_BASE`; pitaco also has `TMDB_TOKEN`.
+- `tela.env`: its existing application secrets.
+- `knot.env`: `KNOT_MASTER_KEY`.
+- `siyuan.env`: `SIYUAN_ACCESS_AUTH_CODE`.
+- `vaultwarden.env`: `ADMIN_TOKEN`, SMTP credentials, and other sensitive
+  settings.
+
+Non-secret settings such as `PORT`, `PHX_HOST`, `DATABASE_PATH`, `DOMAIN`, and
+`TZ` stay in `configuration.nix`.
+
+## update and deploy
+
+After changing `.sops.yaml` recipients, re-encrypt access to existing files:
+
+```sh
+sops updatekeys secrets/yby/ai-memory.env
+sops updatekeys secrets/personal-mac/shell.env
+```
+
+Repeat for each affected file. Then build or switch normally. On yby, secrets
+are available under `/run/secrets`; on the Mac, Home Manager exposes the shell
+file under `~/.config/sops-nix/secrets/shell`.
+
+Secret changes restart their configured yby services. Start a new shell after
+changing the Mac shell secrets. Keep the old `/etc` files until the new setup
+has been verified, then remove their plaintext copies deliberately.

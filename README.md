@@ -20,6 +20,8 @@ darwin-rebuild switch --flake .#zoedsoupe-mac
 
 first install: [BRINGUP.md](BRINGUP.md).
 
+secret editing and deployment: [SECRETS.md](SECRETS.md).
+
 ## add a tailnet service
 
 bind loopback, front with caddy, add the name in adguard.
@@ -74,11 +76,14 @@ services.beam.apps.foo = {
     PHX_HOST = "foo.zeetech.io";
     PORT = "4015";
   };
-  environmentFiles = ["/etc/phoenix/foo.env"];
+  environmentFiles = [config.sops.secrets.foo.path];
 };
 ```
 
-+ `cloudflared.apps` + an env file (see secrets). `mixDepsHash` is the fetchMixDeps FOD the build prints when `mix.lock` changes.
+Declare `sops.secrets.foo` like the other yby secrets and create
+`secrets/yby/foo.env` as described in [SECRETS.md](SECRETS.md). Add
+`cloudflared.apps` for public ingress. `mixDepsHash` is the fetchMixDeps FOD
+the build prints when `mix.lock` changes.
 
 ## add a monitor
 

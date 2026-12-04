@@ -7,6 +7,10 @@
     unstable.url = "flake:nixpkgs/nixpkgs-unstable";
 
     ai-memory.url = "github:akitaonrails/ai-memory";
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     noctalia-shell = {
       url = "github:noctalia-dev/noctalia-shell";
@@ -153,7 +157,17 @@
     in
       pkgs.mkShell {
         name = "zoeyrinha";
-        packages = [pkgs.alejandra];
+        packages = with pkgs; [
+          age
+          alejandra
+          sops
+          ssh-to-age
+        ];
+        shellHook = ''
+          if [[ -r "$HOME/.config/sops/age/keys.txt" ]]; then
+            export SOPS_AGE_KEY_FILE="$HOME/.config/sops/age/keys.txt"
+          fi
+        '';
       };
   };
 }

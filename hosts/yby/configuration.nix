@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   inputs,
   ...
@@ -40,6 +41,13 @@
   # knot advertises to the appview, and Tangled's registration checks it, so it
   # has to be the account's real did:plc
   knotOwnerDid = "did:plc:4rt5dyqvarrbolr7qmfcbcsm";
+
+  mkEnvSecret = name: restartUnits: {
+    sopsFile = ../../secrets/yby/${name}.env;
+    format = "dotenv";
+    key = "";
+    inherit restartUnits;
+  };
 in {
   imports = [
     ./hardware-configuration.nix
@@ -92,13 +100,13 @@ in {
   nextcloud.enable = false;
 
   # private project memory: tailnet-only, with state on the sda pool. the
-  # bearer token and OpenCode Go key live in the root-owned env file.
+  # bearer token and OpenCode Go key are decrypted from secrets/yby.
   services.ai-memory = {
     enable = true;
     bind = "100.64.0.2";
     port = 49374;
     dataDir = "/zdata/ai-memory";
-    environmentFile = "/etc/ai-memory/ai-memory.env";
+    environmentFile = config.sops.secrets.ai-memory.path;
     enableWeb = false;
     openFirewall = false;
     settings = {
@@ -106,6 +114,29 @@ in {
       llm_provider = "opencode";
       llm_model = "mimo-v2.6-flash";
       consolidate_on_session_end = true;
+    };
+  };
+
+  sops = {
+    age.keyFile = "/var/lib/sops-nix/keys.txt";
+    age.sshKeyPaths = [];
+
+    secrets = {
+      ai-memory = mkEnvSecret "ai-memory" ["ai-memory.service"];
+      knot = mkEnvSecret "knot" ["knot-rs.service"];
+      siyuan = mkEnvSecret "siyuan" ["docker-siyuan.service"];
+      vaultwarden = mkEnvSecret "vaultwarden" ["docker-vaultwarden.service"];
+      blog = mkEnvSecret "blog" ["zoeyrinha-web.service"];
+      tela = mkEnvSecret "tela" ["tela.service"];
+      pitaco = mkEnvSecret "pitaco" ["pitaco.service"];
+      paintbox = mkEnvSecret "paintbox" ["paintbox.service"];
+      taina = mkEnvSecret "taina" ["taina.service"];
+
+      cloudflared = {
+        sopsFile = ../../secrets/yby/cloudflared.json;
+        format = "binary";
+        restartUnits = ["cloudflared-tunnel-yby.service"];
+      };
     };
   };
 
@@ -158,7 +189,7 @@ in {
         ports = ["127.0.0.1:4015:80"];
       };
 
-      # browser-only workspace; the access code lives outside the nix store
+      # browser-only workspace; the access code is decrypted from secrets/yby
       siyuan = {
         image = "b3log/siyuan:v3.8.12";
         cmd = ["serve" "--workspace=/siyuan/workspace/"];
@@ -169,11 +200,11 @@ in {
           PGID = "1000";
           TZ = "America/Sao_Paulo";
         };
-        environmentFiles = ["/etc/siyuan/siyuan.env"];
+        environmentFiles = [config.sops.secrets.siyuan.path];
       };
 
-      # public through eveo's caddy over the tailnet. secrets live outside the
-      # store in /etc/vaultwarden/vaultwarden.env (ADMIN_TOKEN, SMTP, etc.)
+      # public through eveo's caddy over the tailnet. ADMIN_TOKEN, SMTP, etc.
+      # are decrypted from secrets/yby/vaultwarden.env
       vaultwarden = {
         image = "ghcr.io/dani-garcia/vaultwarden:1.37.5-alpine";
         ports = ["100.64.0.2:8222:80"];
@@ -186,7 +217,7 @@ in {
           IP_HEADER_TRUSTED_PROXIES = "100.64.0.1/32";
           TZ = "America/Sao_Paulo";
         };
-        environmentFiles = ["/etc/vaultwarden/vaultwarden.env"];
+        environmentFiles = [config.sops.secrets.vaultwarden.path];
       };
     };
   };
@@ -227,7 +258,7 @@ in {
     stateDir = "/zdata/knot";
     # eveo is the only thing that reaches it, and only over the tailnet
     openFirewall = false;
-    environmentFile = "/etc/knot/knot.env";
+    environmentFile = config.sops.secrets.knot.path;
     settings = {
       server = {
         hostname = "knot.zeetech.io";
@@ -261,15 +292,15 @@ in {
   # this cluster, never its own instance.
   postgres.enable = false;
 
-  # personal Phoenix apps fronted by the cloudflare tunnel below; secrets live
-  # in /etc/phoenix/<name>.env (see the README), never in the store
+  # personal Phoenix apps fronted by the cloudflare tunnel below; secrets are
+  # decrypted from secrets/yby (see SECRETS.md), never stored in plaintext
   services.beam.containers.zoeyrinha-web = {
     enable = true;
     image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.3.0";
     uid = 993;
     gid = 993;
     port = 4010;
-    environmentFiles = ["/etc/phoenix/blog.env"];
+    environmentFiles = [config.sops.secrets.blog.path];
   };
   services.zoeyrinha-web.hostname = "zoedsoupe.zeetech.io";
 
@@ -289,9 +320,7 @@ in {
       UPLOADS_DIR = "/data/uploads";
       RELEASE_DISTRIBUTION = "none";
     };
-    environmentFiles = [
-      "/etc/phoenix/tela.env"
-    ];
+    environmentFiles = [config.sops.secrets.tela.path];
   };
 
   services.beam.apps = {
@@ -309,7 +338,7 @@ in {
         RELEASE_COOKIE = "pitaco";
         RELEASE_NODE = "palpite@127.0.0.1";
       };
-      environmentFiles = ["/etc/phoenix/pitaco.env"];
+      environmentFiles = [config.sops.secrets.pitaco.path];
     };
 
     paintbox = {
@@ -324,7 +353,7 @@ in {
         RELEASE_COOKIE = "paintbox";
         RELEASE_NODE = "paintbox@127.0.0.1";
       };
-      environmentFiles = ["/etc/phoenix/paintbox.env"];
+      environmentFiles = [config.sops.secrets.paintbox.path];
     };
   };
 
@@ -344,8 +373,8 @@ in {
 
   # taina, the community private-cloud server: tailnet-only. the sqlite db
   # lives on the sda pool; blobs and backups stay on their own datasets. the
-  # session key lives outside the data dataset, in a root-owned env file like
-  # knot's and the phoenix apps' secrets (/etc/taina/taina.env, see README).
+  # session key lives outside the data dataset, decrypted from secrets/yby
+  # like knot's and the phoenix apps' secrets (see SECRETS.md).
   services.beam.containers.taina = {
     enable = true;
     image = "ghcr.io/taina-labs/taina:v0.11.0";
@@ -355,6 +384,7 @@ in {
     listenAddress = "100.64.0.2";
     dataDir = "/zdata/taina";
     requiredMounts = ["/zdata"];
+    environmentFiles = [config.sops.secrets.taina.path];
   };
 
   services.taina = {
@@ -370,7 +400,7 @@ in {
 
   # warn before the sda data disk (spinning rust) dies; smartctl for manual checks
   services.smartd.enable = true;
-  environment.systemPackages = with pkgs; [smartmontools];
+  environment.systemPackages = with pkgs; [age smartmontools sops];
 
   zfsDatasets = {
     # "zroot/forgejo" = "/var/lib/forgejo";
@@ -416,6 +446,7 @@ in {
   # cloudflare terminates tls.
   cloudflared = {
     enable = true;
+    credentialsFile = config.sops.secrets.cloudflared.path;
     apps = {
       "zoedsoupe.zeetech.io" = "http://localhost:4010";
       "pitaco.zeetech.io" = "http://localhost:4011";
