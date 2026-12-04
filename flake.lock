@@ -7,11 +7,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796326110,
-        "narHash": "sha256-IuSborKSN4mxOBVVra4VvmrBz3kKAm+yffmCrI9pUKY=",
+        "lastModified": 1796398182,
+        "narHash": "sha256-mF8kIDavBwhjuHEYCRs91HKPYhQIAmD20LVBw3DVjAI=",
         "owner": "akitaonrails",
         "repo": "ai-memory",
-        "rev": "950f16ba7b6429108b4b0e9efac72636c433baec",
+        "rev": "cceb6591722c0fc3ff70aaabe245f101d97d5ea7",
         "type": "github"
       },
       "original": {
@@ -205,11 +205,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1796306184,
-        "narHash": "sha256-bm+CY2hYfNSRk3z7QXjaUXrJ4KMo76ocObBfxaNEw8A=",
+        "lastModified": 1796410026,
+        "narHash": "sha256-mF3W6YXQgxu+V8luGyBjLuCCUkLNMDl2ixen8Tck/g8=",
         "owner": "elixir-lang",
         "repo": "expert",
-        "rev": "5e94ce803ac09c63083270568a69d17c58e40a17",
+        "rev": "a20c7bb0b547162ae4b7855e7daf233fefb971fc",
         "type": "github"
       },
       "original": {
@@ -493,11 +493,11 @@
         "spectrum": "spectrum"
       },
       "locked": {
-        "lastModified": 1779970379,
-        "narHash": "sha256-ZHsxoYXXnfJtMVh1/yY+1Eh9hHcPBhE28Qvinauh+BQ=",
+        "lastModified": 1796148669,
+        "narHash": "sha256-fFQUHk4pH4UgU3KfdW5+FxER3kft7UjLhJDoO3Me0RA=",
         "owner": "microvm-nix",
         "repo": "microvm.nix",
-        "rev": "0d49083ba2d7419b22908ac392777c16df9a032e",
+        "rev": "b3d2faec8b67921d5ddbd424c52bef040f5d17d7",
         "type": "github"
       },
       "original": {
@@ -633,11 +633,11 @@
     },
     "nixpkgs_5": {
       "locked": {
-        "lastModified": 1796171705,
-        "narHash": "sha256-I9pn9wdXH4dhwQGMhbLLtUeVp1t4Rh1Y9s1PMA6SPaY=",
+        "lastModified": 1796327253,
+        "narHash": "sha256-1DHFSf2dQ2ABvHKJupCZqobT5W9bkb7DhniJHME5o6Q=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "38ecf12a383071a988ae94e929e06447d74a34e4",
+        "rev": "fc11a332bbf07e63dae2b3c12b70c03dd2bf3cec",
         "type": "github"
       },
       "original": {
@@ -685,11 +685,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796303835,
-        "narHash": "sha256-3izzw2TxDvuwv5XV2Y8rpxa3mPkuzlRkyRot1wQq0mk=",
+        "lastModified": 1796393461,
+        "narHash": "sha256-6HOX1VaaED+4PUlTkJTtDDi7NO59TFObTVfbjsy11fc=",
         "owner": "noctalia-dev",
         "repo": "noctalia-shell",
-        "rev": "2ade1c4a6c1ca9a5e1d526a3b90461afa7817d8c",
+        "rev": "16e4fbe501dfc93813905a981a6b9e8724870577",
         "type": "github"
       },
       "original": {
@@ -724,11 +724,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795711835,
-        "narHash": "sha256-BR6vpVsn31YLtRwX3XtGU+ZXIlEWDiOQg7ooCUDPJLc=",
+        "lastModified": 1796413996,
+        "narHash": "sha256-Aqu/OPpBHsiN9YRZbdhK6daasSGun4IRoBlgos+WgeE=",
         "owner": "zeeetech",
         "repo": "pesque",
-        "rev": "697b3539c20f7d6b1855d19205c3c378f6f60a7d",
+        "rev": "34baa3640ce82ac78050496adffbf928db129780",
         "type": "github"
       },
       "original": {
@@ -873,11 +873,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796256626,
-        "narHash": "sha256-/L4uvDrichl8boKZs0QaqdlSAeOezITK6Mhj8bAicAE=",
+        "lastModified": 1796353221,
+        "narHash": "sha256-tKpgnniZzHs0eu/1P+dvZ2admRcLS/nXtul1D0QUlgg=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "65e6dc6424233dc80372f78d01e284978058c139",
+        "rev": "1928353e39033deab9c4e158c48ece41258878ce",
         "type": "github"
       },
       "original": {
@@ -930,11 +930,11 @@
     "spectrum": {
       "flake": false,
       "locked": {
-        "lastModified": 1778940603,
-        "narHash": "sha256-voSM8dZNlaOWN3kbYFky+FNY6fFQOEw0xF+ZMpZKkCQ=",
+        "lastModified": 1786032750,
+        "narHash": "sha256-+Ba/kIn5BjvV7PN8bWOo7RoqgTY/Yv2M7qeMf3wS2Ag=",
         "ref": "refs/heads/main",
-        "rev": "367dd227f539267eae2b62770b4c17b88ac8c1f1",
-        "revCount": 1265,
+        "rev": "77d2389874bb092b8dbf05ecc5b1030372e80e98",
+        "revCount": 1417,
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
       },
@@ -1010,11 +1010,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796228497,
-        "narHash": "sha256-M6B0TVo5kRSPRboJmackU+zcRaWkGnIRWfclKgA/KDQ=",
+        "lastModified": 1796413951,
+        "narHash": "sha256-8wnE8VSfUIEvhLuADqM9ZR4XaE0/2hVB+pvgk7XdAlE=",
         "owner": "taina-labs",
         "repo": "taina",
-        "rev": "a0bf8b11d584167792a64652581e166e68f317d5",
+        "rev": "0eefb3351591e1ac970b8da6803d8ad2e3ff9007",
         "type": "github"
       },
       "original": {
@@ -1042,11 +1042,11 @@
         "timeless-fonts-src": "timeless-fonts-src"
       },
       "locked": {
-        "lastModified": 1796306530,
-        "narHash": "sha256-I2O/9WJKRyZAKnr3yZb2VB76YPSgT3qMUFsrxbN1HMk=",
+        "lastModified": 1796413373,
+        "narHash": "sha256-qnu8XqM3pI64wWrl9TzLFl7iDNsdkvkntERirx6d15Q=",
         "ref": "refs/heads/master",
-        "rev": "72c6f173ae28f129d8754de50a203282bca06dad",
-        "revCount": 6940,
+        "rev": "585ad318ab320e662f07e5b54c39cd43639d847c",
+        "revCount": 7063,
         "type": "git",
         "url": "https://tangled.org/did:plc:j5hmlfdrwkvtxm7cjmu7j2is"
       },
@@ -1132,11 +1132,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796306380,
-        "narHash": "sha256-qRgpl2a62h4e9VKeeM9284Tv5M0ZyGlVWgct5gg9HIo=",
+        "lastModified": 1796406846,
+        "narHash": "sha256-/jtG5PUfihtN0nsOsa5qfHSwpESAR1PhIfTFhxDIDp4=",
         "owner": "zoedsoupe",
         "repo": "zoeyrinha-web",
-        "rev": "54eaf26e0d06edda9455870c5b49406b82732fe9",
+        "rev": "3038b2bf55cb40231e0354122b4457703e93ea1b",
         "type": "github"
       },
       "original": {

@@ -231,7 +231,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.17.0";
+    image = "ghcr.io/zeeetech/pesque:1.17.1";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
@@ -377,7 +377,7 @@ in {
   # like knot's and the phoenix apps' secrets (see SECRETS.md).
   services.beam.containers.taina = {
     enable = true;
-    image = "ghcr.io/taina-labs/taina:v0.11.0";
+    image = "ghcr.io/taina-labs/taina:v0.12.0";
     uid = 989;
     gid = 987;
     port = 4014;
