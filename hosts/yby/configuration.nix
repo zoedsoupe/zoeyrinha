@@ -131,6 +131,17 @@ in {
       pitaco = mkEnvSecret "pitaco" ["pitaco.service"];
       paintbox = mkEnvSecret "paintbox" ["paintbox.service"];
       taina = mkEnvSecret "taina" ["taina.service"];
+      restic-r2 = mkEnvSecret "restic-r2" [];
+      restic-peer = mkEnvSecret "restic-peer" [];
+
+      restic-server-htpasswd = {
+        sopsFile = ../../secrets/yby/restic-server.htpasswd;
+        format = "binary";
+        owner = "restic";
+        group = "restic";
+        mode = "0400";
+        restartUnits = ["restic-rest-server.service"];
+      };
 
       cloudflared = {
         sopsFile = ../../secrets/yby/cloudflared.json;
@@ -417,7 +428,76 @@ in {
     "zdata/siyuan" = "/zdata/siyuan";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
+    "zdata/backups-eveo" = "/zdata/backups-eveo";
   };
+
+  # 3-2-1 backups: Tier 1 + Tier 2 to eveo (append-only REST over tailnet) and
+  # Cloudflare R2 (per-host bucket). SQLite DBs are dumped online with `.backup`
+  # before each run; live DB/WAL/SHM files are excluded automatically.
+  backup = {
+    enable = true;
+    paths = [
+      "/zdata/pesque"
+      "/zdata/vaultwarden"
+      "/zdata/siyuan/workspace"
+      "/zdata/ai-memory"
+      "/zdata/knot"
+      "/zdata/tela"
+      "/zdata/pitaco"
+      "/zdata/atuin/config"
+    ];
+    exclude = [
+      "/zdata/pesque/pesque.sock"
+      "/zdata/pesque/pesque-backup-*.tar.gz"
+      "/zdata/pesque/.ash_history"
+      "/zdata/vaultwarden/icon_cache"
+      "/zdata/vaultwarden/tmp"
+      "/zdata/ai-memory/models"
+      "/zdata/ai-memory/logs"
+    ];
+    sqliteDbs = {
+      pesque = "/zdata/pesque/pesque.db";
+      vaultwarden = "/zdata/vaultwarden/db.sqlite3";
+      ai-memory = "/zdata/ai-memory/db/memory.sqlite";
+      tela = "/zdata/tela/tela.db";
+      pitaco = "/zdata/pitaco/pitaco.db";
+      atuin = "/zdata/atuin/config/atuin.db";
+    };
+    targets = {
+      peer = {
+        environmentFile = config.sops.secrets.restic-peer.path;
+        timerConfig = {
+          OnCalendar = "03:00";
+          RandomizedDelaySec = "15m";
+          Persistent = true;
+        };
+      };
+      r2 = {
+        environmentFile = config.sops.secrets.restic-r2.path;
+        timerConfig = {
+          OnCalendar = "03:30";
+          RandomizedDelaySec = "15m";
+          Persistent = true;
+        };
+        pruneOpts = [
+          "--keep-daily 7"
+          "--keep-weekly 4"
+          "--keep-monthly 6"
+        ];
+        checkOpts = ["--read-data-subset=5%"];
+      };
+    };
+
+    # receive eveo's append-only cross-backups on a dedicated ZFS dataset
+    server = {
+      enable = true;
+      listenAddress = "100.64.0.2:8000";
+      dataDir = "/zdata/backups-eveo";
+      htpasswdFile = config.sops.secrets.restic-server-htpasswd.path;
+    };
+  };
+
+  systemd.services.restic-rest-server.unitConfig.RequiresMountsFor = "/zdata/backups-eveo";
 
   # tailnet-facing reverse proxy
   caddy = {
@@ -439,8 +519,8 @@ in {
     }
   '';
 
-  # PDS + taina + tangled knot + vaultwarden + ai-memory ports
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8222 49374];
+  # PDS + taina + tangled knot + vaultwarden + ai-memory + restic-rest-server ports
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8000 8222 49374];
 
   # public ingress tunneled through cloudflare: no inbound port, no home ip;
   # cloudflare terminates tls.

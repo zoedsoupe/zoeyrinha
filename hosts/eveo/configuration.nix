@@ -3,6 +3,7 @@
   inputs,
   config,
   lib,
+  pkgs,
   ...
 }: let
   # yby's tailnet ip, assigned by headscale. one place to change if the node
@@ -10,6 +11,13 @@
   # it directly (accept-dns is off on this host, so magic dns names don't
   # resolve here).
   ybyTailnetIp = "100.64.0.2";
+
+  mkEnvSecret = name: restartUnits: {
+    sopsFile = ../../secrets/eveo/${name}.env;
+    format = "dotenv";
+    key = "";
+    inherit restartUnits;
+  };
 
   # keep the unprotected bootstrap/recovery listener off the public proxy.
   # complete the wizard through the ssh tunnel on host port 8081, then flip
@@ -139,7 +147,31 @@ in {
     allowedTCPPorts = [22 25 80 443 465 587 993 995 2222 4190];
     # 41641/udp: tailscale wireguard
     allowedUDPPorts = [41641];
+    # restic-rest-server (append-only peer backup from yby) over tailnet only
+    interfaces.tailscale0.allowedTCPPorts = [8000];
   };
+
+  sops = {
+    age.keyFile = "/var/lib/sops-nix/keys.txt";
+    age.sshKeyPaths = [];
+
+    secrets = {
+      gatus = mkEnvSecret "gatus" ["gatus.service"];
+      restic-r2 = mkEnvSecret "restic-r2" [];
+      restic-peer = mkEnvSecret "restic-peer" [];
+
+      restic-server-htpasswd = {
+        sopsFile = ../../secrets/eveo/restic-server.htpasswd;
+        format = "binary";
+        owner = "restic";
+        group = "restic";
+        mode = "0400";
+        restartUnits = ["restic-rest-server.service"];
+      };
+    };
+  };
+
+  environment.systemPackages = with pkgs; [age sops];
 
   # eveo is the headscale server and also a node, so it can reach yby over the
   # tailnet and front the PDS. join once, same as any host:
@@ -162,6 +194,7 @@ in {
   # of it is tailnet-only behind caddy (status/dns/logs.eveo).
   gatus = {
     enable = true;
+    environmentFile = config.sops.secrets.gatus.path;
     email.to = "zoey.spessanha@icloud.com";
     endpoints = [
       # yby, reached over the tailnet through its caddy
@@ -249,8 +282,6 @@ in {
         STALWART_HOSTNAME = "mail.zeetech.io";
         STALWART_PUBLIC_URL = "https://mail.zeetech.io";
       };
-      # optional bootstrap/recovery credential; remove it after setup
-      environmentFiles = ["/etc/stalwart/stalwart.env"];
     };
   };
 
@@ -258,13 +289,60 @@ in {
   # persist: the first-boot wizard writes config.json for sqlite, while the
   # database holds mail and the rest of the configuration.
   systemd.tmpfiles.rules = [
-    "d /etc/stalwart 0750 root root - -"
     "d /var/lib/stalwart 0750 2000 2000 - -"
     "d /var/lib/stalwart/etc 0750 2000 2000 - -"
     "d /var/lib/stalwart/data 0750 2000 2000 - -"
   ];
 
   systemd.services.docker-stalwart.serviceConfig.LimitNOFILE = 65536;
+
+  # 3-2-1 backups: Tier 1 + Tier 2 to yby (append-only REST over tailnet) and
+  # Cloudflare R2 (per-host bucket). SQLite DBs are dumped online with `.backup`
+  # before each run; live DB/WAL/SHM files are excluded automatically.
+  backup = {
+    enable = true;
+    paths = [
+      "/var/lib/stalwart"
+      "/var/lib/headscale"
+      "/var/lib/private/AdGuardHome/AdGuardHome.yaml"
+    ];
+    sqliteDbs = {
+      stalwart = "/var/lib/stalwart/data/stalwart.db";
+      headscale = "/var/lib/headscale/db.sqlite";
+    };
+    targets = {
+      peer = {
+        environmentFile = config.sops.secrets.restic-peer.path;
+        timerConfig = {
+          OnCalendar = "04:00";
+          RandomizedDelaySec = "15m";
+          Persistent = true;
+        };
+      };
+      r2 = {
+        environmentFile = config.sops.secrets.restic-r2.path;
+        timerConfig = {
+          OnCalendar = "04:30";
+          RandomizedDelaySec = "15m";
+          Persistent = true;
+        };
+        pruneOpts = [
+          "--keep-daily 7"
+          "--keep-weekly 4"
+          "--keep-monthly 6"
+        ];
+        checkOpts = ["--read-data-subset=5%"];
+      };
+    };
+
+    # receive yby's append-only cross-backups over tailnet
+    server = {
+      enable = true;
+      listenAddress = "100.64.0.1:8000";
+      dataDir = "/var/lib/restic";
+      htpasswdFile = config.sops.secrets.restic-server-htpasswd.path;
+    };
+  };
 
   # --- headscale ---
   services.headscale = {

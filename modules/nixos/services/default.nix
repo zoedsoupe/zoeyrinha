@@ -4,6 +4,7 @@
   imports = [
     ./adguard.nix
     ./alloy.nix
+    ./backup.nix
     ./caddy.nix
     ./cloudflared.nix
     ./docker.nix

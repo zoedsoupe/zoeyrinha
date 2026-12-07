@@ -15,6 +15,7 @@ Private keys stay out of the repository:
 
 - personal-mac: `~/.config/sops/age/keys.txt`
 - yby: `/var/lib/sops-nix/keys.txt`
+- eveo: `/var/lib/sops-nix/keys.txt`
 
 Back up the personal private key separately. Losing every recipient's private
 key makes the encrypted files unrecoverable.
@@ -47,6 +48,12 @@ sops secrets/yby/siyuan.env
 sops secrets/yby/taina.env
 sops secrets/yby/tela.env
 sops secrets/yby/vaultwarden.env
+sops secrets/yby/restic-r2.env
+sops secrets/yby/restic-peer.env
+
+sops secrets/eveo/gatus.env
+sops secrets/eveo/restic-r2.env
+sops secrets/eveo/restic-peer.env
 ```
 
 The sops editor discovers the personal age key automatically on the Mac.
@@ -64,6 +71,21 @@ sops --encrypt \
 Run that command where the existing credentials file and a recipient private
 key are available. Alternatively, create `secrets/yby/cloudflared.json` with
 `sops` and paste the JSON into the editor.
+
+Create the two `restic-rest-server` htpasswd files (binary sops secrets, one
+user per peer):
+
+```sh
+# yby's rest-server authenticates eveo
+htpasswd -nB eveo | sops --encrypt --input-type binary --output-type binary \
+  --filename-override secrets/yby/restic-server.htpasswd /dev/stdin \
+  > secrets/yby/restic-server.htpasswd
+
+# eveo's rest-server authenticates yby
+htpasswd -nB yby | sops --encrypt --input-type binary --output-type binary \
+  --filename-override secrets/eveo/restic-server.htpasswd /dev/stdin \
+  > secrets/eveo/restic-server.htpasswd
+```
 
 ## contents
 
@@ -83,6 +105,22 @@ The yby files retain the variable names already consumed by their services:
 - `siyuan.env`: `SIYUAN_ACCESS_AUTH_CODE`.
 - `vaultwarden.env`: `ADMIN_TOKEN`, SMTP credentials, and other sensitive
   settings.
+- `restic-r2.env`: `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/<yby-bucket>`,
+  `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
+- `restic-peer.env`: `RESTIC_REPOSITORY=rest:http://yby:<peer-pass>@100.64.0.1:8000/yby`,
+  `RESTIC_PASSWORD`.
+- `restic-server.htpasswd`: bcrypt htpasswd entry for user `eveo` (matching
+  `eveo`'s `restic-peer.env` URL).
+
+The eveo files:
+
+- `gatus.env`: `GATUS_SMTP_PASSWORD`.
+- `restic-r2.env`: `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/<eveo-bucket>`,
+  `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
+- `restic-peer.env`: `RESTIC_REPOSITORY=rest:http://eveo:<peer-pass>@100.64.0.2:8000/eveo`,
+  `RESTIC_PASSWORD`.
+- `restic-server.htpasswd`: bcrypt htpasswd entry for user `yby` (matching
+  `yby`'s `restic-peer.env` URL).
 
 Non-secret settings such as `PORT`, `PHX_HOST`, `DATABASE_PATH`, `DOMAIN`, and
 `TZ` stay in `configuration.nix`.
