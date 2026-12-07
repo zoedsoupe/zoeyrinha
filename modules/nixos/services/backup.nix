@@ -15,12 +15,11 @@
   inherit (lib) mkEnableOption mkIf mkOption types;
   cfg = config.backup;
 
-  stagingDir = "/var/cache/restic-staging";
-
   # build a prepare script that takes a consistent online copy of every
-  # configured SQLite database into stagingDir. missing files are skipped
+  # configured SQLite database into a per-target stagingDir so concurrent
+  # backup targets never clobber each other's dumps. missing files are skipped
   # cleanly so a stopped/uninitialized service does not break the whole run.
-  mkPrepareScript = sqliteDbs:
+  mkPrepareScript = stagingDir: sqliteDbs:
     lib.optionalString (sqliteDbs != {}) ''
       set -euo pipefail
       install -d -m 0700 -o root -g root ${stagingDir}
@@ -32,7 +31,7 @@
       '') sqliteDbs)}
     '';
 
-  mkCleanupScript = sqliteDbs:
+  mkCleanupScript = stagingDir: sqliteDbs:
     lib.optionalString (sqliteDbs != {}) ''
       rm -rf ${stagingDir}
     '';
@@ -48,23 +47,23 @@
     cfg.sqliteDbs
   );
 
-  effectivePaths =
-    cfg.paths
-    ++ lib.optional (cfg.sqliteDbs != {}) stagingDir;
-
   effectiveExclude = cfg.exclude ++ sqliteExcludes;
 
-  mkTargetBackup = _name: target: {
+  mkTargetBackup = name: target: let
+    stagingDir = "/var/cache/restic-staging-${name}";
+  in {
     inherit (target) environmentFile initialize timerConfig pruneOpts checkOpts extraBackupArgs;
-    paths = effectivePaths;
+    paths =
+      cfg.paths
+      ++ lib.optional (cfg.sqliteDbs != {}) stagingDir;
     exclude = effectiveExclude;
     backupPrepareCommand =
       if cfg.sqliteDbs != {}
-      then mkPrepareScript cfg.sqliteDbs
+      then mkPrepareScript stagingDir cfg.sqliteDbs
       else null;
     backupCleanupCommand =
       if cfg.sqliteDbs != {}
-      then mkCleanupScript cfg.sqliteDbs
+      then mkCleanupScript stagingDir cfg.sqliteDbs
       else null;
   };
 
