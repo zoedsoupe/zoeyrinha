@@ -388,7 +388,7 @@ in {
   # like knot's and the phoenix apps' secrets (see SECRETS.md).
   services.beam.containers.taina = {
     enable = true;
-    image = "ghcr.io/taina-labs/taina:v0.12.0";
+    image = "ghcr.io/taina-labs/taina:v0.13.0";
     uid = 989;
     gid = 987;
     port = 4014;
@@ -403,7 +403,7 @@ in {
     scheme = "https";
     storageDir = "/zdata/ybira";
     backupDir = "/zdata/backups";
-    maxBlobSize = 4 * 1024 * 1024 * 1024;
+    maxBlobSize = 2 * 1024 * 1024 * 1024;
     maxConcurrentUploads = 5;
     updateCheck = true;
     backup.enable = true;
