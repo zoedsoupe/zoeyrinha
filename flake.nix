@@ -35,6 +35,7 @@
     taina = {
       url = "github:taina-labs/taina";
       inputs.nixpkgs.follows = "nixos";
+      inputs.beam-overlay.follows = "beam-overlay";
     };
 
     # tangled ships the knot-rs NixOS module (services.tangled.knot-rs), so the
