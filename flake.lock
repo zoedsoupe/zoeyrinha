@@ -1010,11 +1010,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797367599,
-        "narHash": "sha256-yhs++/9N2Ie89D6+We0qpJzXSbarc5jKc3peog0jLEQ=",
+        "lastModified": 1797715907,
+        "narHash": "sha256-KAaEZ0GCCqz2WEkOvFbhg1Dq1sE4ElHx626sk7uETmQ=",
         "owner": "taina-labs",
         "repo": "taina",
-        "rev": "83283ea88f6bdf12f892de1b8400fcde223e21be",
+        "rev": "52f60e4b4a0140cc1e7a4b647a1d4e239e5470b9",
         "type": "github"
       },
       "original": {

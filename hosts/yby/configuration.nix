@@ -421,7 +421,12 @@ in {
     maxBlobSize = 2 * 1024 * 1024 * 1024;
     maxConcurrentUploads = 5;
     updateCheck = true;
-    backup.enable = true;
+    backup = {
+      enable = true;
+      schedule = "0 2 * * 0";
+      keepLast = 2;
+      maxAgeDays = 5;
+    };
   };
 
   # warn before the sda data disk (spinning rust) dies; smartctl for manual checks
