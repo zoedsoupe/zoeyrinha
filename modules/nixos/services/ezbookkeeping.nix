@@ -188,13 +188,18 @@ in {
       extraOptions = ["--memory=${cfg.memoryLimit}"];
     };
 
-    # the upstream image runs as non-root uid/gid 1000
-    systemd.tmpfiles.rules = [
-      "d ${cfg.dataDir} 0750 1000 1000 - -"
-      "d ${cfg.dataDir}/data 0750 1000 1000 - -"
-      "d ${cfg.dataDir}/storage 0750 1000 1000 - -"
-    ];
-
-    systemd.services.${containerUnit}.unitConfig.RequiresMountsFor = cfg.dataDir;
+    # the upstream image runs as non-root uid/gid 1000. create and own the host
+    # dirs in preStart (after RequiresMountsFor mounts the ZFS dataset) rather
+    # than systemd-tmpfiles, because on a live nixos-rebuild switch that adds a
+    # new dataset, tmpfiles-resetup runs before the new mount unit starts and
+    # leaves the mounted dataset root (and docker-created subdirs) as root:root.
+    systemd.services.${containerUnit} = {
+      unitConfig.RequiresMountsFor = cfg.dataDir;
+      preStart = lib.mkBefore ''
+        mkdir -p ${lib.escapeShellArg "${cfg.dataDir}/data"} ${lib.escapeShellArg "${cfg.dataDir}/storage"}
+        chown 1000:1000 ${lib.escapeShellArg cfg.dataDir} ${lib.escapeShellArg "${cfg.dataDir}/data"} ${lib.escapeShellArg "${cfg.dataDir}/storage"}
+        chmod 0750 ${lib.escapeShellArg cfg.dataDir} ${lib.escapeShellArg "${cfg.dataDir}/data"} ${lib.escapeShellArg "${cfg.dataDir}/storage"}
+      '';
+    };
   };
 }

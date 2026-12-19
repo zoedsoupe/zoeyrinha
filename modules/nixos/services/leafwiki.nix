@@ -174,10 +174,18 @@ in {
       extraOptions = ["--memory=${cfg.memoryLimit}"];
     };
 
-    systemd.tmpfiles.rules = [
-      "d ${cfg.dataDir} 0750 1000 1000 - -"
-    ];
-
-    systemd.services.${containerUnit}.unitConfig.RequiresMountsFor = cfg.dataDir;
+    # the container runs as non-root uid/gid 1000. create and own dataDir in
+    # preStart (after RequiresMountsFor mounts the ZFS dataset) rather than
+    # systemd-tmpfiles, because on a live nixos-rebuild switch that adds a new
+    # dataset, tmpfiles-resetup runs before the new mount unit starts and leaves
+    # the mounted dataset root owned by root:root.
+    systemd.services.${containerUnit} = {
+      unitConfig.RequiresMountsFor = cfg.dataDir;
+      preStart = lib.mkBefore ''
+        mkdir -p ${lib.escapeShellArg cfg.dataDir}
+        chown 1000:1000 ${lib.escapeShellArg cfg.dataDir}
+        chmod 0750 ${lib.escapeShellArg cfg.dataDir}
+      '';
+    };
   };
 }
