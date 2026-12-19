@@ -66,10 +66,14 @@ inputs: let
     # rebar3 3.28.0's own CT suite fails in the sandbox (multiple_app_files in
     # rebar_src_dirs_SUITE), and it is a build-only tool here, so skip the
     # checks. nixpkgs #579064.
-    (_final: prev: {
-      beamPackages = prev.beamPackages.extend (_: super: {
+    (_final: prev: let
+      beamPackages = prev.beamPackages.overrideScope (_: super: {
         rebar3 = super.rebar3.overrideAttrs (_: {doCheck = false;});
       });
+    in {
+      # nixos-26.11 replaced beamPackages.extend with overrideScope; keep an
+      # extend alias until beam-overlay's lib/toolchain.nix switches over.
+      beamPackages = beamPackages // {extend = beamPackages.overrideScope;};
     })
   ];
 

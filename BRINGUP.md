@@ -34,7 +34,7 @@ sudo headscale nodes register --user zoey --key <nodekey>
 tailnet names live in adguard (`http://dns.eveo` -> Filters -> DNS rewrites), no rebuild:
 
 ```
-yby, git.yby, dash.yby, notes.yby, draw.yby   ->  <yby tailnet ip, 100.64.0.2 default>
+yby, git.yby, dash.yby, atuin.yby, draw.yby, docs.yby, finance.yby   ->  <yby tailnet ip, 100.64.0.2 default>
 status.eveo, dns.eveo, logs.eveo    ->  100.64.0.1
 ```
 
@@ -103,18 +103,37 @@ Populate the Phoenix env files and encrypt
 `~/.cloudflared/<uuid>.json` as `secrets/yby/cloudflared.json` using
 [SECRETS.md](SECRETS.md) before rebuilding.
 
-## 10. siyuan + excalidraw
+## 10. leafwiki, ezbookkeeping + excalidraw
 
-create SiYuan's access code before rebuilding yby:
+create the secrets before rebuilding yby (see [SECRETS.md](SECRETS.md)):
 
 ```sh
-openssl rand -base64 32
+# LEAFWIKI_JWT_SECRET, LEAFWIKI_TOTP_ENCRYPTION_KEY (optional), EBK_SECURITY_SECRET_KEY
+openssl rand -hex 32
 ```
 
-Put the generated value in `SIYUAN_ACCESS_AUTH_CODE` inside
-`secrets/yby/siyuan.env` using sops.
+- `secrets/yby/leafwiki.env`: `LEAFWIKI_JWT_SECRET`, `LEAFWIKI_ADMIN_PASSWORD`
+  (min 8 chars; only used on first boot to create the `zoedsoupe` admin), and
+  optional `LEAFWIKI_TOTP_ENCRYPTION_KEY` (32+ bytes for 2FA).
+- `secrets/yby/ezbookkeeping.env`: `EBK_SECURITY_SECRET_KEY`,
+  `EBK_MAIL_SMTP_USER`, `EBK_MAIL_SMTP_PASSWD`, `EBK_MAIL_FROM_ADDRESS`
+  (Stalwart account on `mail.zeetech.io:465`).
 
-open `http://notes.yby` and `http://draw.yby` after adding the DNS rewrites above. SiYuan's Docker deployment is browser-only and keeps its workspace in `/zdata/siyuan/workspace`. Excalidraw keeps drawings in browser storage, so export `.excalidraw` files for backups; its self-hosted client has no sharing or collaboration backend.
+open `http://docs.yby`, `http://finance.yby`, and `http://draw.yby` after
+adding the DNS rewrites above.
+
+ezBookkeeping has web registration disabled; create the initial account once
+the container is running:
+
+```sh
+sudo docker exec ezbookkeeping /ezbookkeeping/ezbookkeeping \
+  userdata user-add -n zoedsoupe -m zoey.spessanha@zeetech.io -i Zoey -p '<password>' -c BRL
+```
+
+LeafWiki keeps its Markdown tree, assets, and SQLite stores in `/zdata/leafwiki`.
+ezBookkeeping keeps its SQLite database and uploads in `/zdata/ezbookkeeping`.
+Excalidraw keeps drawings in browser storage, so export `.excalidraw` files for
+backups; its self-hosted client has no sharing or collaboration backend.
 
 ## 11. ops (eveo)
 

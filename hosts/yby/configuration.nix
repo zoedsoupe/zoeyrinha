@@ -123,8 +123,9 @@ in {
 
     secrets = {
       ai-memory = mkEnvSecret "ai-memory" ["ai-memory.service"];
+      ezbookkeeping = mkEnvSecret "ezbookkeeping" ["docker-ezbookkeeping.service"];
       knot = mkEnvSecret "knot" ["knot-rs.service"];
-      siyuan = mkEnvSecret "siyuan" ["docker-siyuan.service"];
+      leafwiki = mkEnvSecret "leafwiki" ["docker-leafwiki.service"];
       vaultwarden = mkEnvSecret "vaultwarden" ["docker-vaultwarden.service"];
       blog = mkEnvSecret "blog" ["zoeyrinha-web.service"];
       tela = mkEnvSecret "tela" ["tela.service"];
@@ -200,20 +201,6 @@ in {
         ports = ["127.0.0.1:4015:80"];
       };
 
-      # browser-only workspace; the access code is decrypted from secrets/yby
-      siyuan = {
-        image = "b3log/siyuan:v3.8.12";
-        cmd = ["serve" "--workspace=/siyuan/workspace/"];
-        ports = ["127.0.0.1:6806:6806"];
-        volumes = ["/zdata/siyuan/workspace:/siyuan/workspace"];
-        environment = {
-          PUID = "1000";
-          PGID = "1000";
-          TZ = "America/Sao_Paulo";
-        };
-        environmentFiles = [config.sops.secrets.siyuan.path];
-      };
-
       # public through eveo's caddy over the tailnet. ADMIN_TOKEN, SMTP, etc.
       # are decrypted from secrets/yby/vaultwarden.env
       vaultwarden = {
@@ -235,9 +222,37 @@ in {
 
   systemd.tmpfiles.rules = [
     "d /zdata/atuin/config 0750 1000 1000 - -"
-    "d /zdata/siyuan/workspace 0750 1000 1000 - -"
     "d /zdata/vaultwarden 0750 root root - -"
   ];
+
+  # personal finance tracker: tailnet-only behind caddy (http://finance.yby),
+  # sqlite3 on zdata, mcp disabled, outgoing mail through stalwart on eveo.
+  ezbookkeeping = {
+    enable = true;
+    domain = "finance.yby";
+    port = 8080;
+    dataDir = "/zdata/ezbookkeeping";
+    environmentFile = config.sops.secrets.ezbookkeeping.path;
+    enableMcp = false;
+    smtp = {
+      enable = true;
+      host = "mail.zeetech.io:465";
+    };
+  };
+
+  # self-hosted markdown wiki (replaces siyuan): tailnet-only behind caddy
+  # (http://docs.yby). plain http over wireguard requires allowInsecure so
+  # auth cookies work without tls.
+  leafwiki = {
+    enable = true;
+    domain = "docs.yby";
+    port = 8081;
+    dataDir = "/zdata/leafwiki";
+    environmentFile = config.sops.secrets.leafwiki.path;
+    allowInsecure = true;
+    adminUsername = "zoedsoupe";
+    adminEmail = "zoey.spessanha@zeetech.io";
+  };
 
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
@@ -425,7 +440,8 @@ in {
     "zdata/knot" = "/zdata/knot";
     "zdata/docker" = "/zdata/docker";
     "zdata/atuin" = "/zdata/atuin";
-    "zdata/siyuan" = "/zdata/siyuan";
+    "zdata/ezbookkeeping" = "/zdata/ezbookkeeping";
+    "zdata/leafwiki" = "/zdata/leafwiki";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
     "zdata/backups-eveo" = "/zdata/backups-eveo";
@@ -439,7 +455,8 @@ in {
     paths = [
       "/zdata/pesque"
       "/zdata/vaultwarden"
-      "/zdata/siyuan/workspace"
+      "/zdata/ezbookkeeping"
+      "/zdata/leafwiki"
       "/zdata/ai-memory"
       "/zdata/knot"
       "/zdata/tela"
@@ -452,12 +469,24 @@ in {
       "/zdata/pesque/.ash_history"
       "/zdata/vaultwarden/icon_cache"
       "/zdata/vaultwarden/tmp"
+      "/zdata/leafwiki/search.db*"
+      "/zdata/leafwiki/links.db*"
+      "/zdata/leafwiki/tags.db*"
+      "/zdata/leafwiki/properties.db*"
+      "/zdata/leafwiki/sessions.db*"
+      "/zdata/leafwiki/email_tokens.db*"
       "/zdata/ai-memory/models"
       "/zdata/ai-memory/logs"
     ];
     sqliteDbs = {
       pesque = "/zdata/pesque/pesque.db";
       vaultwarden = "/zdata/vaultwarden/db.sqlite3";
+      ezbookkeeping = "/zdata/ezbookkeeping/data/ezbookkeeping.db";
+      leafwiki-users = "/zdata/leafwiki/users.db";
+      leafwiki-favorites = "/zdata/leafwiki/favorites.db";
+      leafwiki-usersettings = "/zdata/leafwiki/usersettings.db";
+      leafwiki-api-keys = "/zdata/leafwiki/api_keys.db";
+      leafwiki-share-links = "/zdata/leafwiki/share_links.db";
       ai-memory = "/zdata/ai-memory/db/memory.sqlite";
       tela = "/zdata/tela/tela.db";
       pitaco = "/zdata/pitaco/pitaco.db";
@@ -507,17 +536,10 @@ in {
       "dash.yby" = "127.0.0.1:61208";
       "atuin.yby" = "127.0.0.1:8888";
       "draw.yby" = "127.0.0.1:4015";
+      "docs.yby" = "127.0.0.1:8081";
+      "finance.yby" = "127.0.0.1:8080";
     };
   };
-
-  # SiYuan requires the real client address, not a caller-supplied forwarding
-  # chain. caddy preserves Host and upgrades /ws automatically.
-  services.caddy.virtualHosts."http://notes.yby".extraConfig = ''
-    log
-    reverse_proxy 127.0.0.1:6806 {
-      header_up X-Forwarded-For {remote_host}
-    }
-  '';
 
   # PDS + taina + tangled knot + vaultwarden + ai-memory + restic-rest-server ports
   networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8000 8222 49374];

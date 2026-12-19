@@ -208,6 +208,16 @@ in {
         group = "yby";
         url = "http://atuin.yby/healthz";
       }
+      {
+        name = "ezbookkeeping";
+        group = "yby";
+        url = "http://finance.yby/healthz.json";
+      }
+      {
+        name = "leafwiki";
+        group = "yby";
+        url = "http://docs.yby/api/health";
+      }
       # public edge
       {
         name = "knot";
@@ -362,8 +372,8 @@ in {
         # keeps macOS from sending the short yby zone to the lan resolver.
         nameservers.split."yby" = ["100.64.0.1"];
         # extra records live in adguard now, added in its web UI:
-        #   yby, git.yby, dash.yby   -> 100.64.0.2
-        #   status.eveo, dns.eveo, logs.eveo    -> 100.64.0.1
+        #   yby, git.yby, dash.yby, atuin.yby, draw.yby, docs.yby, finance.yby -> 100.64.0.2
+        #   status.eveo, dns.eveo, logs.eveo -> 100.64.0.1
         extra_records = [];
       };
     };

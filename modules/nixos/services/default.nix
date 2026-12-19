@@ -8,10 +8,12 @@
     ./caddy.nix
     ./cloudflared.nix
     ./docker.nix
+    ./ezbookkeeping.nix
     ./forgejo.nix
     ./gatus.nix
     ./glances.nix
     ./grafana.nix
+    ./leafwiki.nix
     ./loki.nix
     ./nextcloud.nix
     ./postgresql.nix
