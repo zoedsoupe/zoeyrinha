@@ -2,8 +2,8 @@
   description = "Zoey's personal config, aka dotfiles";
 
   inputs = {
-    nixpkgs.url = "flake:nixpkgs/nixpkgs-26.05-darwin";
-    nixos.url = "flake:nixpkgs/nixos-26.05";
+    nixpkgs.url = "flake:nixpkgs/nixpkgs-26.11";
+    nixos.url = "flake:nixpkgs/nixos-26.11";
     unstable.url = "flake:nixpkgs/nixpkgs-unstable";
 
     ai-memory.url = "github:akitaonrails/ai-memory";
@@ -79,12 +79,12 @@
     };
 
     darwin = {
-      url = "github:lnl7/nix-darwin/nix-darwin-26.05";
+      url = "github:lnl7/nix-darwin/nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager?ref=release-26.05";
+      url = "github:nix-community/home-manager?ref=release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

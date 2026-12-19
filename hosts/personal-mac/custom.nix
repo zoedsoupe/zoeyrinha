@@ -44,7 +44,7 @@
     };
     languages = {
       clojure.enable = true;
-      quint.enable = true;
+      quint.enable = false;
       html = {
         enable = true;
         wakatime.enable = true;

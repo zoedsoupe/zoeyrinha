@@ -33,7 +33,7 @@
     unzip
     forgejo
     vim
-    silver-searcher
+    silver-searcher-ng
     unstable.opencode
     # patch de seguranca eMudhra (emSign)
     (pkgs.cloudflared.overrideAttrs (finalAttrs: oldAttrs: {

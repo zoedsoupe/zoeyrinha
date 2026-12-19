@@ -45,7 +45,7 @@
     file
     zip
     eza
-    silver-searcher
+    silver-searcher-ng
     git
     gptfdisk
     nvme-cli

@@ -40,7 +40,6 @@
       erlang-otp.version = "29";
     })
     go
-    quint
 
     wakatime-cli
     pinentry_mac
@@ -54,7 +53,7 @@
     chafa
     eza # exa fork
     fd
-    silver-searcher
+    silver-searcher-ng
     pass
     jq
     flyctl
@@ -70,6 +69,5 @@
 
     # audio & video
     ffmpeg
-    whisper-cpp
   ];
 }
