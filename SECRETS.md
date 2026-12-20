@@ -41,9 +41,9 @@ nix develop
 sops secrets/personal-mac/shell.env
 sops secrets/yby/ai-memory.env
 sops secrets/yby/blog.env
-sops secrets/yby/ezbookkeeping.env
 sops secrets/yby/knot.env
 sops secrets/yby/leafwiki.env
+sops secrets/yby/ocular.env
 sops secrets/yby/paintbox.env
 sops secrets/yby/pitaco.env
 sops secrets/yby/taina.env
@@ -103,11 +103,12 @@ The yby files retain the variable names already consumed by their services:
   `SECRET_KEY_BASE`; pitaco also has `TMDB_TOKEN`.
 - `tela.env`: its existing application secrets.
 - `knot.env`: `KNOT_MASTER_KEY`.
-- `ezbookkeeping.env`: `EBK_SECURITY_SECRET_KEY`, `EBK_MAIL_SMTP_USER`,
-  `EBK_MAIL_SMTP_PASSWD`, `EBK_MAIL_FROM_ADDRESS`.
 - `leafwiki.env`: `LEAFWIKI_JWT_SECRET`, `LEAFWIKI_ADMIN_PASSWORD` (first boot
   only, min 8 chars), and optional `LEAFWIKI_TOTP_ENCRYPTION_KEY` (32+ bytes
   for 2FA).
+- `ocular.env`: `GENESIS_JWT_SECRET` (random 32+ byte secret) and
+  `GENESIS_CREATE_USERS` (comma-separated `user1!:pass1,user2:pass2`; `!` marks
+  admin, idempotent on restart, passwords 8-64 chars without `,` or `:`).
 - `vaultwarden.env`: `ADMIN_TOKEN`, SMTP credentials, and other sensitive
   settings.
 - `restic-r2.env`: `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/<yby-bucket>`,

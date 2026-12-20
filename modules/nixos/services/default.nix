@@ -8,7 +8,6 @@
     ./caddy.nix
     ./cloudflared.nix
     ./docker.nix
-    ./ezbookkeeping.nix
     ./forgejo.nix
     ./gatus.nix
     ./glances.nix
@@ -16,6 +15,7 @@
     ./leafwiki.nix
     ./loki.nix
     ./nextcloud.nix
+    ./ocular.nix
     ./postgresql.nix
   ];
 }

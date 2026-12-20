@@ -209,9 +209,9 @@ in {
         url = "http://atuin.yby/healthz";
       }
       {
-        name = "ezbookkeeping";
+        name = "ocular";
         group = "yby";
-        url = "http://finance.yby/healthz.json";
+        url = "http://finance.yby/api/health";
       }
       {
         name = "leafwiki";

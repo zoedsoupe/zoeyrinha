@@ -123,9 +123,9 @@ in {
 
     secrets = {
       ai-memory = mkEnvSecret "ai-memory" ["ai-memory.service"];
-      ezbookkeeping = mkEnvSecret "ezbookkeeping" ["docker-ezbookkeeping.service"];
       knot = mkEnvSecret "knot" ["knot-rs.service"];
       leafwiki = mkEnvSecret "leafwiki" ["docker-leafwiki.service"];
+      ocular = mkEnvSecret "ocular" ["docker-ocular.service"];
       vaultwarden = mkEnvSecret "vaultwarden" ["docker-vaultwarden.service"];
       blog = mkEnvSecret "blog" ["zoeyrinha-web.service"];
       tela = mkEnvSecret "tela" ["tela.service"];
@@ -225,19 +225,15 @@ in {
     "d /zdata/vaultwarden 0750 root root - -"
   ];
 
-  # personal finance tracker: tailnet-only behind caddy (http://finance.yby),
-  # sqlite3 on zdata, mcp disabled, outgoing mail through stalwart on eveo.
-  ezbookkeeping = {
+  # monthly budgeting and financial projection (replaces ezbookkeeping):
+  # tailnet-only behind caddy (http://finance.yby), BadgerDB on zdata.
+  # plain http over wireguard requires allowInsecure so auth cookies work.
+  ocular = {
     enable = true;
-    domain = "finance.yby";
     port = 8080;
-    dataDir = "/zdata/ezbookkeeping";
-    environmentFile = config.sops.secrets.ezbookkeeping.path;
-    enableMcp = false;
-    smtp = {
-      enable = true;
-      host = "mail.zeetech.io:465";
-    };
+    dataDir = "/zdata/ocular";
+    environmentFile = config.sops.secrets.ocular.path;
+    allowInsecure = true;
   };
 
   # self-hosted markdown wiki (replaces siyuan): tailnet-only behind caddy
@@ -445,8 +441,8 @@ in {
     "zdata/knot" = "/zdata/knot";
     "zdata/docker" = "/zdata/docker";
     "zdata/atuin" = "/zdata/atuin";
-    "zdata/ezbookkeeping" = "/zdata/ezbookkeeping";
     "zdata/leafwiki" = "/zdata/leafwiki";
+    "zdata/ocular" = "/zdata/ocular";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
     "zdata/backups-eveo" = "/zdata/backups-eveo";
@@ -460,8 +456,8 @@ in {
     paths = [
       "/zdata/pesque"
       "/zdata/vaultwarden"
-      "/zdata/ezbookkeeping"
       "/zdata/leafwiki"
+      "/zdata/ocular"
       "/zdata/ai-memory"
       "/zdata/knot"
       "/zdata/tela"
@@ -480,13 +476,13 @@ in {
       "/zdata/leafwiki/properties.db*"
       "/zdata/leafwiki/sessions.db*"
       "/zdata/leafwiki/email_tokens.db*"
+      "/zdata/ocular/LOCK"
       "/zdata/ai-memory/models"
       "/zdata/ai-memory/logs"
     ];
     sqliteDbs = {
       pesque = "/zdata/pesque/pesque.db";
       vaultwarden = "/zdata/vaultwarden/db.sqlite3";
-      ezbookkeeping = "/zdata/ezbookkeeping/data/ezbookkeeping.db";
       leafwiki-users = "/zdata/leafwiki/users.db";
       leafwiki-favorites = "/zdata/leafwiki/favorites.db";
       leafwiki-usersettings = "/zdata/leafwiki/usersettings.db";
