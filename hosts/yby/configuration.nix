@@ -318,7 +318,7 @@ in {
   # decrypted from secrets/yby (see SECRETS.md), never stored in plaintext
   services.beam.containers.zoeyrinha-web = {
     enable = true;
-    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.3.0";
+    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.3.2";
     uid = 993;
     gid = 993;
     port = 4010;
@@ -399,7 +399,7 @@ in {
   # like knot's and the phoenix apps' secrets (see SECRETS.md).
   services.beam.containers.taina = {
     enable = true;
-    image = "ghcr.io/taina-labs/taina:v0.15.0";
+    image = "ghcr.io/taina-labs/taina:v0.16.0";
     uid = 989;
     gid = 987;
     port = 4014;
