@@ -384,8 +384,8 @@ in {
   # The shared OCI image carries the release and its native dependencies. The
   # public hostname still needs a Cloudflare zone before ingress can be enabled.
   services.beam.containers.quintal = {
-    enable = false;
-    image = "ghcr.io/zoedsoupe/quintal:1.0.0";
+    enable = true;
+    image = "ghcr.io/zoedsoupe/quintal:1.3.0";
     port = 4016;
     uid = 992;
     gid = 992;

@@ -761,11 +761,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797820582,
-        "narHash": "sha256-KC+m43WWxyT8MCFV/IeBsCd7rzgnE1tGPmuMNHqgFx8=",
+        "lastModified": 1797881004,
+        "narHash": "sha256-jXj57Jy3y6RgRXrwpq1/q8edzE1ThvxkcfsQjJFTipM=",
         "owner": "zoedsoupe",
         "repo": "quintal",
-        "rev": "d7f85e595d2c3541dca18517173d01f745facaab",
+        "rev": "303eb74911654983f3208f86b2f4055ecec3b8aa",
         "type": "github"
       },
       "original": {
