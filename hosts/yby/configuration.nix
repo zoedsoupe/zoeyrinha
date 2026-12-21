@@ -254,7 +254,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.18.1";
+    image = "ghcr.io/zeeetech/pesque:1.19.1";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
@@ -268,6 +268,7 @@ in {
     crawler = ["https://bsky.network"];
     scheme = "https";
     hostname = "pds.zeetech.io";
+    handleDomains = ["zeetech.io" "quintal.blog.br"];
     settings.blob_upload_limit = "104857600";
     settings.admin_dids = knotOwnerDid;
   };
@@ -383,7 +384,7 @@ in {
   # The shared OCI image carries the release and its native dependencies. The
   # public hostname still needs a Cloudflare zone before ingress can be enabled.
   services.beam.containers.quintal = {
-    enable = true;
+    enable = false;
     image = "ghcr.io/zoedsoupe/quintal:1.0.0";
     port = 4016;
     uid = 992;
