@@ -722,11 +722,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797713130,
-        "narHash": "sha256-7yTeIL+wcdhger59PUB3oBHwipLcK+CCSmy38qJ+DBc=",
+        "lastModified": 1797878921,
+        "narHash": "sha256-iyDkbrOoTMJ9riR0S0d5St9Zpf5l08gzk3Qbfx1llxg=",
         "owner": "zeeetech",
         "repo": "pesque",
-        "rev": "870666bc9a6a9c1e02bed37d6298281f7514e3c0",
+        "rev": "1e2c8bacd24bbfbb227e9e8b21ec218d21282fa9",
         "type": "github"
       },
       "original": {
@@ -761,11 +761,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797449546,
-        "narHash": "sha256-1BkL3CZ90o3qLnhoFs1Gl6gvZvWi+69U9hyF9brMbps=",
+        "lastModified": 1797820582,
+        "narHash": "sha256-KC+m43WWxyT8MCFV/IeBsCd7rzgnE1tGPmuMNHqgFx8=",
         "owner": "zoedsoupe",
         "repo": "quintal",
-        "rev": "0c9e33cb72c42985a24c604f4aa46cae8fd9adbf",
+        "rev": "d7f85e595d2c3541dca18517173d01f745facaab",
         "type": "github"
       },
       "original": {
@@ -1010,11 +1010,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797715907,
-        "narHash": "sha256-KAaEZ0GCCqz2WEkOvFbhg1Dq1sE4ElHx626sk7uETmQ=",
+        "lastModified": 1797820587,
+        "narHash": "sha256-U7BRNBbLLKuEIvNfspi8K4TJeoJd0uEMrK4seNuZkqM=",
         "owner": "taina-labs",
         "repo": "taina",
-        "rev": "52f60e4b4a0140cc1e7a4b647a1d4e239e5470b9",
+        "rev": "321dd01ac9cb6d413555a2c18a16c688dae35e67",
         "type": "github"
       },
       "original": {

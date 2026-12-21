@@ -132,6 +132,7 @@ in {
       pitaco = mkEnvSecret "pitaco" ["pitaco.service"];
       paintbox = mkEnvSecret "paintbox" ["paintbox.service"];
       taina = mkEnvSecret "taina" ["taina.service"];
+      quintal = mkEnvSecret "quintal" ["quintal.service"];
       restic-r2 = mkEnvSecret "restic-r2" [];
       restic-peer = mkEnvSecret "restic-peer" [];
 
@@ -382,14 +383,14 @@ in {
   # The shared OCI image carries the release and its native dependencies. The
   # public hostname still needs a Cloudflare zone before ingress can be enabled.
   services.beam.containers.quintal = {
-    enable = false;
+    enable = true;
     image = "ghcr.io/zoedsoupe/quintal:1.0.0";
-    port = 4013;
+    port = 4016;
     uid = 992;
     gid = 992;
     dataDir = "/zdata/quintal";
     requiredMounts = ["/zdata" "/zdata/backups"];
-    environmentFiles = ["/etc/phoenix/quintal.env"];
+    environmentFiles = [config.sops.secrets.quintal.path];
   };
   services.quintal.hostname = "quintal.blog.br";
 
@@ -434,7 +435,7 @@ in {
     "zdata/pesque" = "/zdata/pesque";
     "zdata/ai-memory" = "/zdata/ai-memory";
     "zdata/pitaco" = "/zdata/pitaco";
-    # "zdata/quintal" = "/zdata/quintal";
+    "zdata/quintal" = "/zdata/quintal";
     "zdata/taina" = "/zdata/taina";
     "zdata/ybira" = "/zdata/ybira";
     "zdata/backups" = "/zdata/backups";
@@ -462,6 +463,7 @@ in {
       "/zdata/knot"
       "/zdata/tela"
       "/zdata/pitaco"
+      "/zdata/quintal"
       "/zdata/atuin/config"
     ];
     exclude = [
@@ -491,6 +493,7 @@ in {
       ai-memory = "/zdata/ai-memory/db/memory.sqlite";
       tela = "/zdata/tela/tela.db";
       pitaco = "/zdata/pitaco/pitaco.db";
+      quintal = "/zdata/quintal/quintal.db";
       atuin = "/zdata/atuin/config/atuin.db";
     };
     targets = {
@@ -555,6 +558,7 @@ in {
       "pitaco.zeetech.io" = "http://localhost:4011";
       "paintbox.zeetech.io" = "http://localhost:4012";
       "tela.zeetech.io" = "http://localhost:4013";
+      "quintal.blog.br" = "http://localhost:4016";
     };
   };
 
