@@ -157,6 +157,7 @@ in {
 
     secrets = {
       gatus = mkEnvSecret "gatus" ["gatus.service"];
+      beszel-agent = mkEnvSecret "beszel-agent" ["beszel-agent.service"];
       restic-r2 = mkEnvSecret "restic-r2" [];
       restic-peer = mkEnvSecret "restic-peer" [];
 
@@ -190,8 +191,9 @@ in {
   # --- ops node ---
   # gatus watches everything (its own services and yby's, over the tailnet): a
   # monitor has to outlive what it watches, and yby is the box that goes dark.
-  # adguard is the tailnet resolver; loki + grafana collect and read logs. all
-  # of it is tailnet-only behind caddy (status/dns/logs.eveo).
+  # adguard is the tailnet resolver; loki + grafana collect and read logs,
+  # victoriametrics stores metrics and beszel shows live host state. all of it
+  # is tailnet-only behind caddy (status/dns/logs/metrics.eveo).
   gatus = {
     enable = true;
     environmentFile = config.sops.secrets.gatus.path;
@@ -250,17 +252,43 @@ in {
         group = "eveo";
         url = "http://127.0.0.1:3100/ready";
       }
+      {
+        name = "beszel";
+        group = "eveo";
+        url = "http://metrics.eveo/api/health";
+      }
+      {
+        name = "victoriametrics";
+        group = "eveo";
+        url = "http://127.0.0.1:8428/health";
+      }
     ];
   };
 
   adguard.enable = true;
   loki.enable = true;
-  grafana.enable = true;
+  victoriametrics.enable = true;
 
-  # ship this host's journal to loki (local, so loopback)
+  grafana = {
+    enable = true;
+    metricsUrl = "http://127.0.0.1:8428";
+  };
+
+  beszel = {
+    hub.enable = true;
+    agent = {
+      enable = true;
+      environmentFile = config.sops.secrets.beszel-agent.path;
+      smartmon = false;
+    };
+  };
+
+  # ship this host's journal to loki and metrics to victoriametrics (local, so
+  # loopback)
   alloy = {
     enable = true;
     lokiUrl = "http://127.0.0.1:3100";
+    metricsUrl = "http://127.0.0.1:8428";
   };
 
   # docker for stalwart; the journald log driver (docker.nix) puts container
@@ -372,8 +400,8 @@ in {
         # keeps macOS from sending the short yby zone to the lan resolver.
         nameservers.split."yby" = ["100.64.0.1"];
         # extra records live in adguard now, added in its web UI:
-        #   yby, git.yby, dash.yby, atuin.yby, draw.yby, docs.yby, finance.yby -> 100.64.0.2
-        #   status.eveo, dns.eveo, logs.eveo -> 100.64.0.1
+        #   yby, git.yby, atuin.yby, draw.yby, docs.yby, finance.yby -> 100.64.0.2
+        #   status.eveo, dns.eveo, logs.eveo, metrics.eveo -> 100.64.0.1
         extra_records = [];
       };
     };
@@ -418,6 +446,7 @@ in {
         "http://status.eveo".extraConfig = tailnetVhost "127.0.0.1:3001";
         "http://dns.eveo".extraConfig = tailnetVhost "127.0.0.1:3000";
         "http://logs.eveo".extraConfig = tailnetVhost "127.0.0.1:3002";
+        "http://metrics.eveo".extraConfig = tailnetVhost "127.0.0.1:8090";
       }
       // lib.optionalAttrs stalwartPublicHttp {
         # stalwart terminates tls for the mail protocols itself. caddy owns 443,

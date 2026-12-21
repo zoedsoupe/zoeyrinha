@@ -1,6 +1,7 @@
-# Grafana, the query UI over loki. tailnet-only behind caddy (http://logs.eveo).
-# loki is provisioned as the default datasource so the UI is useful on first
-# login, no manual setup.
+# Grafana, the query UI over loki and optional victoriametrics. tailnet-only
+# behind caddy (http://logs.eveo). loki is provisioned as the default datasource
+# so the UI is useful on first login, no manual setup. when metricsUrl is set,
+# VictoriaMetrics is provisioned as a Prometheus-compatible datasource too.
 #
 # the admin password and secret_key use grafana's file provider, and the files
 # are created by tmpfiles already owned by the grafana user (a static user, so
@@ -18,7 +19,7 @@
   cfg = config.grafana;
 in {
   options.grafana = {
-    enable = mkEnableOption "Grafana, the log query UI over loki";
+    enable = mkEnableOption "Grafana, the log and metrics query UI";
 
     port = mkOption {
       type = types.port;
@@ -30,6 +31,13 @@ in {
       type = types.str;
       default = "http://127.0.0.1:3100";
       description = "Loki base URL for the provisioned datasource.";
+    };
+
+    metricsUrl = mkOption {
+      type = types.nullOr types.str;
+      default = null;
+      example = "http://127.0.0.1:8428";
+      description = "VictoriaMetrics (Prometheus-compatible) base URL for the provisioned datasource.";
     };
 
     adminPasswordFile = mkOption {
@@ -63,15 +71,23 @@ in {
 
       provision.datasources.settings = {
         apiVersion = 1;
-        datasources = [
-          {
-            name = "Loki";
-            type = "loki";
+        datasources =
+          [
+            {
+              name = "Loki";
+              type = "loki";
+              access = "proxy";
+              url = cfg.lokiUrl;
+              isDefault = true;
+            }
+          ]
+          ++ lib.optional (cfg.metricsUrl != null) {
+            name = "VictoriaMetrics";
+            type = "prometheus";
             access = "proxy";
-            url = cfg.lokiUrl;
-            isDefault = true;
-          }
-        ];
+            url = cfg.metricsUrl;
+            isDefault = false;
+          };
       };
     };
 

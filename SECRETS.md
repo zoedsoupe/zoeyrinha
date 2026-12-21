@@ -40,6 +40,7 @@ nix develop
 
 sops secrets/personal-mac/shell.env
 sops secrets/yby/ai-memory.env
+sops secrets/yby/beszel-agent.env
 sops secrets/yby/blog.env
 sops secrets/yby/knot.env
 sops secrets/yby/leafwiki.env
@@ -52,6 +53,7 @@ sops secrets/yby/vaultwarden.env
 sops secrets/yby/restic-r2.env
 sops secrets/yby/restic-peer.env
 
+sops secrets/eveo/beszel-agent.env
 sops secrets/eveo/gatus.env
 sops secrets/eveo/restic-r2.env
 sops secrets/eveo/restic-peer.env
@@ -99,6 +101,9 @@ The yby files retain the variable names already consumed by their services:
 
 - `ai-memory.env`: `AI_MEMORY_AUTH_TOKEN`, `OPENCODE_API_KEY`, and any existing
   provider-specific variables.
+- `beszel-agent.env`: `KEY` and `TOKEN` from the Beszel Hub (`http://metrics.eveo`).
+  `KEY` is the per-system agent key; `TOKEN` is required because yby pushes to
+  the hub with `HUB_URL=http://metrics.eveo`.
 - `blog.env`, `paintbox.env`, `pitaco.env`, `taina.env`: Phoenix
   `SECRET_KEY_BASE`; pitaco also has `TMDB_TOKEN`.
 - `tela.env`: its existing application secrets.
@@ -120,6 +125,8 @@ The yby files retain the variable names already consumed by their services:
 
 The eveo files:
 
+- `beszel-agent.env`: `KEY` from the Beszel Hub. eveo's hub connects to its
+  agent over loopback, so no `TOKEN` is needed.
 - `gatus.env`: `GATUS_SMTP_PASSWORD`.
 - `restic-r2.env`: `RESTIC_REPOSITORY=s3:https://<account-id>.r2.cloudflarestorage.com/<eveo-bucket>`,
   `RESTIC_PASSWORD`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.

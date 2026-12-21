@@ -123,6 +123,7 @@ in {
 
     secrets = {
       ai-memory = mkEnvSecret "ai-memory" ["ai-memory.service"];
+      beszel-agent = mkEnvSecret "beszel-agent" ["beszel-agent.service"];
       knot = mkEnvSecret "knot" ["knot-rs.service"];
       leafwiki = mkEnvSecret "leafwiki" ["docker-leafwiki.service"];
       ocular = mkEnvSecret "ocular" ["docker-ocular.service"];
@@ -162,13 +163,20 @@ in {
   # git forge: source of truth on the tailnet
   forgejo.enable = false;
 
-  glances.enable = true;
+  beszel.agent = {
+    enable = true;
+    hubUrl = "http://metrics.eveo";
+    environmentFile = config.sops.secrets.beszel-agent.path;
+    extraFilesystems = ["/zdata__zdata"];
+    smartmon = true;
+  };
 
-  # ship this host's journal (services, docker, caddy access logs) to loki on
-  # eveo
+  # ship this host's journal (services, docker, caddy access logs) to loki and
+  # metrics to victoriametrics on eveo
   alloy = {
     enable = true;
     lokiUrl = "http://100.64.0.1:3100";
+    metricsUrl = "http://100.64.0.1:8428";
   };
 
   # docker for OCI containers; state on the sda pool, container logs to the
@@ -538,7 +546,6 @@ in {
     enable = true;
     apps = {
       "git.yby" = "127.0.0.1:3000";
-      "dash.yby" = "127.0.0.1:61208";
       "atuin.yby" = "127.0.0.1:8888";
       "draw.yby" = "127.0.0.1:4015";
       "docs.yby" = "127.0.0.1:8081";

@@ -5,17 +5,18 @@
     ./adguard.nix
     ./alloy.nix
     ./backup.nix
+    ./beszel.nix
     ./caddy.nix
     ./cloudflared.nix
     ./docker.nix
     ./forgejo.nix
     ./gatus.nix
-    ./glances.nix
     ./grafana.nix
     ./leafwiki.nix
     ./loki.nix
     ./nextcloud.nix
     ./ocular.nix
     ./postgresql.nix
+    ./victoriametrics.nix
   ];
 }
