@@ -51,15 +51,15 @@ in {
   config = mkIf cfg.enable {
     services.adguardhome = {
       enable = true;
-      # the web UI stays on loopback; caddy fronts it on the tailnet
-      host = "127.0.0.1";
-      inherit (cfg) port;
 
       # decl-config is merged into AdGuardHome.yaml on every start; keys we do
       # not set here (rewrites, filters) stay as the UI left them
       mutableSettings = true;
 
       settings = {
+        # the web UI stays on loopback; caddy fronts it on the tailnet
+        http.address = "127.0.0.1:${toString cfg.port}";
+
         dns = {
           bind_hosts = cfg.dnsBinds;
           upstream_dns = cfg.upstreams;
