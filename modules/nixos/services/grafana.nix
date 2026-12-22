@@ -27,6 +27,12 @@ in {
       description = "Loopback port the Grafana web UI listens on.";
     };
 
+    domain = mkOption {
+      type = types.str;
+      default = "logs.eveo";
+      description = "Public domain used by Grafana when generating browser URLs.";
+    };
+
     lokiUrl = mkOption {
       type = types.str;
       default = "http://127.0.0.1:3100";
@@ -61,6 +67,8 @@ in {
         server = {
           http_addr = "127.0.0.1";
           http_port = cfg.port;
+          domain = cfg.domain;
+          root_url = "http://${cfg.domain}/";
         };
         # the file provider keeps both secrets out of the nix store
         security = {

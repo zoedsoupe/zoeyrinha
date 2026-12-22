@@ -199,12 +199,12 @@ in {
     environmentFile = config.sops.secrets.gatus.path;
     email.to = "zoey.spessanha@icloud.com";
     endpoints = [
-      # yby, reached over the tailnet through its caddy
       {
-        name = "forgejo";
-        group = "yby";
-        url = "http://git.yby";
+        name = "taina";
+        group = "public";
+        url = "https://solaria.taina.dev.br/health";
       }
+      # yby, reached over the tailnet through its caddy
       {
         name = "atuin";
         group = "yby";
