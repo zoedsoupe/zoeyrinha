@@ -277,8 +277,15 @@ in {
     scheme = "https";
     hostname = "pds.zeetech.io";
     handleDomains = ["zeetech.io" "quintal.blog.br"];
-    settings.blob_upload_limit = "104857600";
-    settings.admin_dids = knotOwnerDid;
+    settings = {
+      blob_upload_limit = "104857600";
+      admin_dids = knotOwnerDid;
+      # eveo's caddy forwards the real client ip over the tailnet (100.64.0.1);
+      # include docker bridge nat so X-Forwarded-For is honored instead of
+      # collapsing every relay onto one firehose/rate-limit bucket
+      trusted_proxies = "127.0.0.1, ::1, 100.64.0.1/32, 172.16.0.0/12";
+      firehose_global_connection_limit = "32";
+    };
   };
 
   # self-hosted tangled knot: a git server whose auth layer is the atproto
