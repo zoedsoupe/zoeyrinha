@@ -262,7 +262,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.19.1";
+    image = "ghcr.io/zeeetech/pesque:1.19.2";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
@@ -335,7 +335,7 @@ in {
   # decrypted from secrets/yby (see SECRETS.md), never stored in plaintext
   services.beam.containers.zoeyrinha-web = {
     enable = true;
-    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.3.2";
+    image = "ghcr.io/zoedsoupe/zoeyrinha-web:0.4.0";
     uid = 993;
     gid = 993;
     port = 4010;
