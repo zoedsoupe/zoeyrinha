@@ -131,6 +131,7 @@
       EDITOR = "${pkgs.helix}/bin/hx";
       LDFLAGS = "-L/opt/homebrew/opt/node@22/lib";
       CPPFLAGS = "-I/opt/homebrew/opt/node@22/include";
+      SDKROOT = "$(xcrun --sdk macosx --show-sdk-path)";
     };
   };
 }

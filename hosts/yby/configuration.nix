@@ -262,7 +262,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.19.2";
+    image = "ghcr.io/zeeetech/pesque:1.20.0";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
