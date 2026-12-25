@@ -24,6 +24,17 @@
   # this to true and redeploy to serve the webui, jmap and autodiscovery.
   stalwartPublicHttp = true;
 
+  # Bound request bodies at the public edge before they cross the tailnet.
+  # Most sites only carry small API requests; upload services name their own
+  # ceiling so a global default cannot break large legitimate uploads.
+  bodyLimit = maxSize: ''
+    request_body {
+      max_size ${maxSize}
+    }
+  '';
+
+  defaultBodyLimit = bodyLimit "8388608";
+
   # caddy here is the public one (tls for headscale and the pds), bound to
   # 0.0.0.0:80/443, so a tailnet-only dashboard is gated by remote ip rather
   # than the firewall. without the gate, "Host: status.eveo" against the public
@@ -31,6 +42,7 @@
   # locally. the log directive lands access logs in the journal, where alloy
   # ships them.
   tailnetVhost = upstream: ''
+    ${defaultBodyLimit}
     @tailnet remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48 127.0.0.1/32 ::1/128
     handle @tailnet {
       reverse_proxy ${upstream}
@@ -414,6 +426,7 @@ in {
     virtualHosts =
       {
         "hs.zeetech.io".extraConfig = ''
+          ${defaultBodyLimit}
           log
           reverse_proxy 127.0.0.1:8080
         '';
@@ -423,21 +436,26 @@ in {
         # a magic dns name, since accept-dns is off above. no access log: the
         # firehose would flood loki
         "pds.zeetech.io".extraConfig = ''
+          ${bodyLimit "104857600"}
           reverse_proxy http://${ybyTailnetIp}:4000
         '';
         "solaria.taina.dev.br".extraConfig = ''
+          ${bodyLimit "2147483648"}
           reverse_proxy http://${ybyTailnetIp}:4014
         '';
         # vaultwarden runs on yby; caddy terminates public tls and reaches it
         # over the tailnet, websockets included. no access log: notification
         # websocket urls carry a jwt in the access_token query parameter
         "vault.zeetech.io".extraConfig = ''
+          ${bodyLimit "104857600"}
           reverse_proxy http://${ybyTailnetIp}:8222
         '';
         # the knot also runs on yby. caddy terminates tls here and reaches it over
         # the tailnet, websockets (/events) included; the ssh side is relayed by
-        # the socket-proxyd unit below
+        # the socket-proxyd unit below. match knot's default 8 GiB pack limit;
+        # its separate LFS object limit is 5 GiB and attachments are smaller.
         "knot.zeetech.io".extraConfig = ''
+          ${bodyLimit "8589934592"}
           log
           reverse_proxy http://${ybyTailnetIp}:5555
         '';
@@ -453,18 +471,23 @@ in {
         # so only its http endpoints are proxied; the backend is loopback-only.
         # the other names serve client discovery and the mta-sts policy.
         "mail.zeetech.io".extraConfig = ''
+          ${bodyLimit "52428800"}
           reverse_proxy http://127.0.0.1:8081
         '';
         "autoconfig.zeetech.io".extraConfig = ''
+          ${defaultBodyLimit}
           reverse_proxy http://127.0.0.1:8081
         '';
         "autodiscover.zeetech.io".extraConfig = ''
+          ${defaultBodyLimit}
           reverse_proxy http://127.0.0.1:8081
         '';
         "mta-sts.zeetech.io".extraConfig = ''
+          ${defaultBodyLimit}
           reverse_proxy http://127.0.0.1:8081
         '';
         "ua-auto-config.zeetech.io".extraConfig = ''
+          ${defaultBodyLimit}
           reverse_proxy http://127.0.0.1:8081
         '';
       };
