@@ -427,7 +427,7 @@ in {
   # --- caddy: public acme for headscale and the PDS front ---
   services.caddy = {
     enable = true;
-    email = "zoey.spessanha@zeetech.io";
+    email = "zoey@zeetech.io";
     virtualHosts =
       {
         "hs.zeetech.io".extraConfig = ''

@@ -264,7 +264,7 @@ in {
     environmentFile = config.sops.secrets.leafwiki.path;
     allowInsecure = true;
     adminUsername = "zoedsoupe";
-    adminEmail = "zoey.spessanha@zeetech.io";
+    adminEmail = "zoey@zeetech.io";
   };
 
   # self-hosted atproto PDS, built from the release in the pesque flake
@@ -316,7 +316,7 @@ in {
         # knot2's default ssh port; the eveo relay republishes it publicly
         ssh_listen_addr = "[::]:2222";
       };
-      contact.email = "zoey.spessanha@zeetech.io";
+      contact.email = "zoey@zeetech.io";
       atproto.plc_directory = "https://plc.directory";
       # eveo is the only trusted proxy, and it connects from the tailnet cgnat
       # range; anything else is rate-limited by its real address
@@ -341,7 +341,7 @@ in {
   services.tangled.spindle = {
     enable = true;
     keyPath = config.sops.secrets.spindle-key.path;
-    contact.email = "zoey.spessanha@zeetech.io";
+    contact.email = "zoey@zeetech.io";
     server = {
       hostname = "spindle.zeetech.io";
       owner = knotOwnerDid;

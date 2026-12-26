@@ -121,7 +121,7 @@ Put the generated value in `SECRET_KEY_BASE` inside
 
 ```sh
 sudo -u forgejo forgejo admin user create \
-  --admin --username zoedsoupe --email zoey.spessanha@zeetech.io
+  --admin --username zoedsoupe --email zoey@zeetech.io
 ```
 
 ## 9. phoenix + tunnel

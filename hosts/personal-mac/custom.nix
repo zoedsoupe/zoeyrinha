@@ -101,7 +101,7 @@
         condition = "gitdir:${path}/";
         contents = {
           user = {
-            email = "zoey.spessanha@zeetech.io";
+            email = "zoey@zeetech.io";
             name = "Zoey Pessanha";
           };
         };
