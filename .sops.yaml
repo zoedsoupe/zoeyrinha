@@ -5,7 +5,7 @@ keys:
   - &eveo age1h6wq9d8h6mqte08ve6fcc5vt8k3frtxs05wd04kfuy5q2h25efgqtc37cl
 
 creation_rules:
-  - path_regex: secrets/yby/[^/]+\.(env|json|yaml|htpasswd)$
+  - path_regex: secrets/yby/[^/]+\.(env|json|yaml|htpasswd|pem)$
     key_groups:
       - age:
           - *personal

@@ -155,13 +155,18 @@ in {
   networking.firewall = {
     enable = true;
     # stalwart: smtp, submissions, imaps, pop3s and managesieve. its http port
-    # stays on loopback behind caddy. 2222 is the knot's ssh relay (see below)
+    # stays on loopback behind caddy. 22 is the knot's public ssh relay and
+    # 2222 is eveo's administrative ssh (see below)
     allowedTCPPorts = [22 25 80 443 465 587 993 995 2222 4190];
     # 41641/udp: tailscale wireguard
     allowedUDPPorts = [41641];
     # restic-rest-server (append-only peer backup from yby) over tailnet only
     interfaces.tailscale0.allowedTCPPorts = [8000];
   };
+
+  # reserve 22 for the public knot endpoint below. update local ssh config and
+  # verify `ssh -p 2222 eveo` immediately after deploying this change.
+  services.openssh.ports = [2222];
 
   sops = {
     age.keyFile = "/var/lib/sops-nix/keys.txt";
@@ -459,6 +464,11 @@ in {
           log
           reverse_proxy http://${ybyTailnetIp}:5555
         '';
+        # CI status and logs use websockets too; caddy handles the upgrades.
+        "spindle.zeetech.io".extraConfig = ''
+          log
+          reverse_proxy http://${ybyTailnetIp}:6555
+        '';
 
         # tailnet-only dashboards, gated by remote ip (see tailnetVhost above)
         "http://status.eveo".extraConfig = tailnetVhost "127.0.0.1:3001";
@@ -496,15 +506,15 @@ in {
   # --- tangled knot: git-over-ssh relay ---
   # the knot lives on yby for zfs snapshots, but yby is behind cgnat with no
   # inbound path, so this vps accepts the ssh endpoint and splices it over the
-  # tailnet. 2222 is knot2's default ssh port; Tangled's ui assumes 22, so ssh
-  # users need ssh://git@knot.zeetech.io:2222/... or an ssh config Port entry.
+  # tailnet. expose it on 22 so Tangled's default ssh URLs work; eveo's own
+  # sshd uses 2222 instead. yby's internal knot listener stays on 2222.
   systemd.sockets.knot-ssh-relay = {
     wantedBy = ["sockets.target"];
-    listenStreams = ["2222"];
+    listenStreams = ["22"];
   };
 
   systemd.services.knot-ssh-relay = {
-    description = "Forward git-over-ssh on 2222 to the knot on yby over the tailnet";
+    description = "Forward git-over-ssh on 22 to the knot on yby over the tailnet";
     serviceConfig = {
       ExecStart = "${config.systemd.package}/lib/systemd/systemd-socket-proxyd --exit-idle-time=5min ${ybyTailnetIp}:2222";
       DynamicUser = true;

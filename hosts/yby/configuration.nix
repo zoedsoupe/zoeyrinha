@@ -125,6 +125,13 @@ in {
       ai-memory = mkEnvSecret "ai-memory" ["ai-memory.service"];
       beszel-agent = mkEnvSecret "beszel-agent" ["beszel-agent.service"];
       knot = mkEnvSecret "knot" ["knot-rs.service"];
+      spindle-key = {
+        sopsFile = ../../secrets/yby/spindle-key.pem;
+        format = "binary";
+        key = "";
+        mode = "0400";
+        restartUnits = ["spindle.service"];
+      };
       leafwiki = mkEnvSecret "leafwiki" ["docker-leafwiki.service"];
       ocular = mkEnvSecret "ocular" ["docker-ocular.service"];
       vaultwarden = mkEnvSecret "vaultwarden" ["docker-vaultwarden.service"];
@@ -232,6 +239,7 @@ in {
   systemd.tmpfiles.rules = [
     "d /zdata/atuin/config 0750 1000 1000 - -"
     "d /zdata/vaultwarden 0750 root root - -"
+    "L+ /var/lib/spindle/images/nixos - - - - ${inputs.tangled.packages.x86_64-linux.spindle-nixos-image}"
   ];
 
   # monthly budgeting and financial projection (replaces ezbookkeeping):
@@ -324,6 +332,37 @@ in {
       # no tls on the knot itself: caddy terminates it. a plain tcp frontend
       # can't proxy quic, so http3 would just bind an unreachable udp port
       tls.http3 = false;
+    };
+  };
+
+  # self-hosted CI for repos that select did:web:spindle.zeetech.io. closed
+  # admission and one small microvm at a time keep untrusted jobs bounded on
+  # this 8GB host; eveo proxies the public API over the tailnet.
+  services.tangled.spindle = {
+    enable = true;
+    keyPath = config.sops.secrets.spindle-key.path;
+    contact.email = "zoey.spessanha@zeetech.io";
+    server = {
+      hostname = "spindle.zeetech.io";
+      owner = knotOwnerDid;
+      listenAddr = "100.64.0.2:6555";
+      maxJobCount = 1;
+    };
+    artifactStores = {
+      disk.dir = "/var/lib/spindle/artifacts";
+      s3.bucket = "";
+    };
+    pipelines.microvm.limits = {
+      total = {
+        memoryMiB = 2048;
+        vcpus = 2;
+        diskMiB = 20480;
+      };
+      workflow = {
+        memoryMiB = 2048;
+        vcpus = 2;
+        diskMiB = 20480;
+      };
     };
   };
 
@@ -456,6 +495,7 @@ in {
     "zdata/ybira" = "/zdata/ybira";
     "zdata/backups" = "/zdata/backups";
     "zdata/knot" = "/zdata/knot";
+    "zdata/spindle" = "/var/lib/spindle";
     "zdata/docker" = "/zdata/docker";
     "zdata/atuin" = "/zdata/atuin";
     "zdata/leafwiki" = "/zdata/leafwiki";
@@ -477,6 +517,7 @@ in {
       "/zdata/ocular"
       "/zdata/ai-memory"
       "/zdata/knot"
+      "/var/lib/spindle"
       "/zdata/tela"
       "/zdata/pitaco"
       "/zdata/quintal"
@@ -511,6 +552,7 @@ in {
       pitaco = "/zdata/pitaco/pitaco.db";
       quintal = "/zdata/quintal/quintal.db";
       atuin = "/zdata/atuin/config/atuin.db";
+      spindle = "/var/lib/spindle/spindle.db";
     };
     targets = {
       peer = {
@@ -560,8 +602,8 @@ in {
     };
   };
 
-  # PDS + taina + tangled knot + vaultwarden + ai-memory + restic-rest-server ports
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 2222 8000 8222 49374];
+  # PDS + taina + tangled knot/spindle + vaultwarden + ai-memory + restic-rest-server ports
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [4000 4014 5555 6555 2222 8000 8222 49374];
 
   # public ingress tunneled through cloudflare: no inbound port, no home ip;
   # cloudflare terminates tls.

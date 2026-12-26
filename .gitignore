@@ -9,5 +9,6 @@ result
 *.key
 credentials.json
 
-# dotenv files below secrets/ are encrypted with sops before being committed
+# dotenv and PEM files below secrets/ are encrypted with sops before being committed
 !secrets/**/*.env
+!secrets/**/*.pem

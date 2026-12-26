@@ -43,6 +43,7 @@ sops secrets/yby/ai-memory.env
 sops secrets/yby/beszel-agent.env
 sops secrets/yby/blog.env
 sops secrets/yby/knot.env
+sops secrets/yby/spindle-key.pem
 sops secrets/yby/leafwiki.env
 sops secrets/yby/ocular.env
 sops secrets/yby/paintbox.env
@@ -108,6 +109,8 @@ The yby files retain the variable names already consumed by their services:
   `SECRET_KEY_BASE`; pitaco also has `TMDB_TOKEN`.
 - `tela.env`: its existing application secrets.
 - `knot.env`: `KNOT_MASTER_KEY`.
+- `spindle-key.pem`: the persistent EC P-256 signing key for
+  `did:web:spindle.zeetech.io`, encrypted as a binary SOPS secret.
 - `leafwiki.env`: `LEAFWIKI_JWT_SECRET`, `LEAFWIKI_ADMIN_PASSWORD` (first boot
   only, min 8 chars), and optional `LEAFWIKI_TOTP_ENCRYPTION_KEY` (32+ bytes
   for 2FA).

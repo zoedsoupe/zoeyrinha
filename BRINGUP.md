@@ -66,12 +66,47 @@ openssl rand -base64 32
 Put the generated value in `KNOT_MASTER_KEY` inside
 `secrets/yby/knot.env` using sops (see [SECRETS.md](SECRETS.md)).
 
-rebuild yby, then register in tangled settings (needs eveo caddy up). clone over ssh on 2222:
+rebuild yby, then register in tangled settings (needs eveo caddy up). clone over ssh on the standard port:
 
 ```sh
-git clone ssh://git@knot.zeetech.io:2222/did:plc:<you>/<repo>
-# ~/.ssh/config:  Host knot.zeetech.io   ->   Port 2222
+git clone ssh://git@knot.zeetech.io/did:plc:<you>/<repo>
 ```
+
+eveo's administrative ssh uses port 2222 instead, leaving port 22 for the
+public knot relay. update its `~/.ssh/config` entry before deploying:
+
+```sshconfig
+Host eveo
+  Port 2222
+```
+
+## 6a. spindle
+
+`spindle.zeetech.io` runs closed-admission CI on yby, with one microVM capped
+at 2 vCPUs, 2 GiB RAM and 20 GiB disk. its signing key is encrypted in
+`secrets/yby/spindle-key.pem`; keep the SOPS recipients recoverable because
+changing this key changes the identity other services trust.
+
+generate and encrypt that key once from the development shell:
+
+```sh
+openssl ecparam -name prime256v1 -genkey -noout -out /tmp/spindle-key.pem
+sops --encrypt --filename-override secrets/yby/spindle-key.pem \
+  --input-type binary --output-type binary \
+  /tmp/spindle-key.pem > secrets/yby/spindle-key.pem
+rm /tmp/spindle-key.pem
+```
+
+add a grey-cloud DNS A record for `spindle.zeetech.io` pointing to eveo, then
+rebuild yby and eveo and check:
+
+```sh
+curl https://spindle.zeetech.io/_health
+```
+
+in a repository's **Settings -> Pipelines**, select
+`did:web:spindle.zeetech.io`. only the owner can use it initially; admit
+another account on yby with `sudo spindle allowlist add <handle-or-did>`.
 
 ## 7. taina
 
@@ -300,6 +335,7 @@ once verified, drop the safety snapshot (`sudo zfs destroy zdata/<service>@pre-r
 | yby | `tela.db` | `/zdata/tela/tela.db` | `tela.service` | `tela:tela` (`994:994`) |
 | yby | `pitaco.db` | `/zdata/pitaco/pitaco.db` | `pitaco.service` | `pitaco:pitaco` |
 | yby | `atuin.db` | `/zdata/atuin/config/atuin.db` | `docker-atuin.service` | `1000:1000` |
+| yby | `spindle.db` | `/var/lib/spindle/spindle.db` | `spindle.service` | `root:root` |
 | eveo | `stalwart.db` | `/var/lib/stalwart/data/stalwart.db` | `docker-stalwart.service` | `2000:2000` |
 | eveo | `headscale.db` | `/var/lib/headscale/db.sqlite` | `headscale.service` | `headscale:headscale` |
 

@@ -200,6 +200,7 @@ in {
         inputs.zoeyrinha-web.nixosModules.zoeyrinha-web
         inputs.taina.nixosModules.taina
         inputs.tangled.nixosModules.knot-rs
+        inputs.tangled.nixosModules.spindle
         home-manager.nixosModules.home-manager
         {
           home-manager = {
