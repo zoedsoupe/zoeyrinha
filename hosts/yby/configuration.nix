@@ -144,6 +144,15 @@ in {
       restic-r2 = mkEnvSecret "restic-r2" [];
       restic-peer = mkEnvSecret "restic-peer" [];
 
+      "pesque/smtp-pass" = {
+        sopsFile = ../../secrets/yby/pesque/smtp-pass;
+        format = "binary";
+        owner = "pesque";
+        group = "pesque";
+        mode = "0400";
+        restartUnits = ["pesque.service"];
+      };
+
       restic-server-htpasswd = {
         sopsFile = ../../secrets/yby/restic-server.htpasswd;
         format = "binary";
@@ -270,7 +279,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.22.1";
+    image = "ghcr.io/zeeetech/pesque:1.23.0";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
@@ -285,7 +294,12 @@ in {
     scheme = "https";
     hostname = "pds.zeetech.io";
     handleDomains = ["zeetech.io" "quintal.blog.br"];
+    smtpPasswordFile = config.sops.secrets."pesque/smtp-pass".path;
     settings = {
+      email_delivery = "smtp";
+      email_from = "pds@zeetech.io";
+      smtp_host = "mail.zeetech.io";
+      smtp_username = "pds@zeetech.io";
       blob_upload_limit = "104857600";
       admin_dids = knotOwnerDid;
       # eveo's caddy forwards the real client ip over the tailnet (100.64.0.1);
