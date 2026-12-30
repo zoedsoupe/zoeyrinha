@@ -498,6 +498,13 @@ in {
 
   # Synapse requires PostgreSQL in production; SQLite is fine for the other
   # community apps at this scale. The nightly dump is included in Restic.
+  # Synapse requires C collation. initialScript runs before the postgres
+  # module's ensureUsers, which assigns database ownership afterwards.
+  services.postgresql.initialScript = pkgs.writeText "matrix-synapse-init.sql" ''
+    SELECT $$CREATE DATABASE "matrix-synapse" TEMPLATE template0 LC_COLLATE 'C' LC_CTYPE 'C'$$
+    WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'matrix-synapse') \gexec
+  '';
+
   postgres = {
     enable = true;
     databases = ["matrix-synapse"];
@@ -518,6 +525,8 @@ in {
 
   services.matrix-synapse = {
     enable = true;
+    # OIDC lives in extraConfigFiles, so automatic extra detection cannot see it.
+    extras = ["oidc"];
     extraConfigFiles = [config.sops.secrets.matrix-oidc.path];
     settings = {
       server_name = "matrix.zeetech.io";
