@@ -45,6 +45,11 @@ sops secrets/yby/blog.env
 sops secrets/yby/knot.env
 sops secrets/yby/spindle-key.pem
 sops secrets/yby/leafwiki.env
+sops secrets/yby/pocket-id.env
+sops secrets/yby/vikunja.env
+sops secrets/yby/kitchenowl.env
+sops secrets/yby/stirling-pdf.env
+sops secrets/yby/matrix-oidc.yaml
 sops secrets/yby/ocular.env
 sops secrets/yby/paintbox.env
 sops secrets/yby/pitaco.env
@@ -114,6 +119,17 @@ The yby files retain the variable names already consumed by their services:
 - `leafwiki.env`: `LEAFWIKI_JWT_SECRET`, `LEAFWIKI_ADMIN_PASSWORD` (first boot
   only, min 8 chars), and optional `LEAFWIKI_TOTP_ENCRYPTION_KEY` (32+ bytes
   for 2FA).
+- `pocket-id.env`: `ENCRYPTION_KEY` (base64-encoded random 32-byte key).
+- `vikunja.env`: `VIKUNJA_SERVICE_SECRET` and the Pocket ID client's
+  `VIKUNJA_AUTH_OPENID_PROVIDERS_POCKETID_CLIENTID` and
+  `VIKUNJA_AUTH_OPENID_PROVIDERS_POCKETID_CLIENTSECRET`.
+- `kitchenowl.env`: `JWT_SECRET_KEY`, `OIDC_CLIENT_ID`, and
+  `OIDC_CLIENT_SECRET` from the KitchenOwl Pocket ID client.
+- `stirling-pdf.env`: the initial local administrator credentials and
+  `SECURITY_OAUTH2_CLIENTID` / `SECURITY_OAUTH2_CLIENTSECRET` from Pocket ID.
+- `matrix-oidc.yaml`: Synapse's complete `oidc_providers` list, including the
+  Pocket ID client ID/secret and user mapping. Replace only the two
+  `REPLACE_AFTER_POCKET_ID_SETUP` values during initial setup.
 - `ocular.env`: `GENESIS_JWT_SECRET` (random 32+ byte secret) and
   `GENESIS_CREATE_USERS` (comma-separated `user1!:pass1,user2:pass2`; `!` marks
   admin, idempotent on restart, passwords 8-64 chars without `,` or `:`).

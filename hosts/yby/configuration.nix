@@ -9,6 +9,20 @@
     erlang-otp.version = "29";
   };
 
+  elementWeb = pkgs.element-web.override {
+    conf = {
+      brand = "Yby Community";
+      default_theme = "dark";
+      default_server_config = {
+        "m.homeserver" = {
+          base_url = "https://matrix.zeetech.io";
+          server_name = "matrix.zeetech.io";
+        };
+      };
+      permalink_prefix = "https://chat.zeetech.io";
+    };
+  };
+
   phoenixReleaseDefaults = {
     toolchain = beamToolchain;
     tailwindcss = null;
@@ -141,6 +155,19 @@ in {
       paintbox = mkEnvSecret "paintbox" ["paintbox.service"];
       taina = mkEnvSecret "taina" ["taina.service"];
       quintal = mkEnvSecret "quintal" ["quintal.service"];
+      pocket-id = mkEnvSecret "pocket-id" ["pocket-id.service"];
+      vikunja = mkEnvSecret "vikunja" ["vikunja.service"];
+      kitchenowl = mkEnvSecret "kitchenowl" ["docker-kitchenowl.service"];
+      stirling-pdf = mkEnvSecret "stirling-pdf" ["docker-stirling-pdf.service"];
+      matrix-oidc = {
+        sopsFile = ../../secrets/yby/matrix-oidc.yaml;
+        format = "yaml";
+        key = "";
+        owner = "matrix-synapse";
+        group = "matrix-synapse";
+        mode = "0400";
+        restartUnits = ["matrix-synapse.service"];
+      };
       restic-r2 = mkEnvSecret "restic-r2" [];
       restic-peer = mkEnvSecret "restic-peer" [];
 
@@ -242,12 +269,58 @@ in {
         };
         environmentFiles = [config.sops.secrets.vaultwarden.path];
       };
+
+      kitchenowl = {
+        image = "tombursch/kitchenowl:v0.9.1";
+        ports = ["127.0.0.1:4017:8080"];
+        volumes = ["/zdata/kitchenowl:/data"];
+        environment = {
+          FRONT_URL = "https://recipes.zeetech.io";
+          OIDC_ISSUER = "https://id.zeetech.io";
+          OPEN_REGISTRATION = "false";
+          DISABLE_ONBOARDING = "true";
+          DISABLE_USERNAME_PASSWORD_LOGIN = "true";
+          TZ = "America/Sao_Paulo";
+        };
+        environmentFiles = [config.sops.secrets.kitchenowl.path];
+        extraOptions = ["--memory=1g"];
+      };
+
+      # The native nixpkgs package strips the authentication module. The
+      # official image keeps OIDC and local admin login available.
+      stirling-pdf = {
+        image = "stirlingtools/stirling-pdf:3.2.2";
+        ports = ["127.0.0.1:4018:8080"];
+        volumes = ["/zdata/stirling-pdf:/configs"];
+        environment = {
+          PUID = "1000";
+          PGID = "1000";
+          SECURITY_ENABLELOGIN = "true";
+          SECURITY_LOGINMETHOD = "all";
+          SECURITY_OAUTH2_ENABLED = "true";
+          SECURITY_OAUTH2_ISSUER = "https://id.zeetech.io";
+          SECURITY_OAUTH2_PROVIDER = "pocketid";
+          SECURITY_OAUTH2_AUTOCREATEUSER = "true";
+          SECURITY_OAUTH2_BLOCKREGISTRATION = "false";
+          SECURITY_OAUTH2_USEASUSERNAME = "email";
+          SECURITY_OAUTH2_SCOPES = "openid, profile, email";
+          SECURITY_OAUTH2_REDIRECTBASEURL = "https://pdf.zeetech.io";
+          STORAGE_ENABLED = "false";
+          SYSTEM_FILEUPLOADLIMIT = "100MB";
+          TZ = "America/Sao_Paulo";
+        };
+        environmentFiles = [config.sops.secrets.stirling-pdf.path];
+        extraOptions = ["--memory=4g" "--cpus=2"];
+      };
     };
   };
 
   systemd.tmpfiles.rules = [
     "d /zdata/atuin/config 0750 1000 1000 - -"
     "d /zdata/vaultwarden 0750 root root - -"
+    "d /zdata/kitchenowl 0750 1000 1000 - -"
+    "d /zdata/stirling-pdf 0750 1000 1000 - -"
+    "d /var/lib/matrix-synapse 0750 matrix-synapse matrix-synapse - -"
     "L+ /var/lib/spindle/images/nixos - - - - ${inputs.tangled.packages.x86_64-linux.spindle-nixos-image}"
   ];
 
@@ -380,9 +453,122 @@ in {
     };
   };
 
-  # one Postgres for the whole host; each service gets a database and a role in
-  # this cluster, never its own instance.
-  postgres.enable = false;
+  # Community identity and apps. Public signups stay closed: Pocket ID issues
+  # single-use signup links, and each app creates the local account after OIDC.
+  services.pocket-id = {
+    enable = true;
+    dataDir = "/zdata/pocket-id";
+    environmentFile = config.sops.secrets.pocket-id.path;
+    settings = {
+      APP_URL = "https://id.zeetech.io";
+      HOST = "127.0.0.1";
+      PORT = "1411";
+      DB_CONNECTION_STRING = "/zdata/pocket-id/data/pocket-id.db";
+      TRUST_PROXY = true;
+      ANALYTICS_DISABLED = true;
+      ALLOW_USER_SIGNUPS = "withToken";
+    };
+  };
+
+  services.vikunja = {
+    enable = true;
+    frontendScheme = "https";
+    frontendHostname = "tasks.zeetech.io";
+    address = "127.0.0.1";
+    port = 3456;
+    environmentFiles = [config.sops.secrets.vikunja.path];
+    settings = {
+      service = {
+        enableregistration = false;
+        timezone = "America/Sao_Paulo";
+      };
+      auth = {
+        local.enabled = false;
+        openid = {
+          enabled = true;
+          providers.pocketid = {
+            name = "Pocket ID";
+            authurl = "https://id.zeetech.io";
+          };
+        };
+      };
+    };
+  };
+
+  # Synapse requires PostgreSQL in production; SQLite is fine for the other
+  # community apps at this scale. The nightly dump is included in Restic.
+  postgres = {
+    enable = true;
+    databases = ["matrix-synapse"];
+    users = [
+      {
+        name = "matrix-synapse";
+        ensureDBOwnership = true;
+      }
+    ];
+  };
+
+  services.postgresqlBackup = {
+    enable = true;
+    databases = ["matrix-synapse"];
+    location = "/zdata/backups/postgresql";
+    startAt = "*-*-* 01:15:00";
+  };
+
+  services.matrix-synapse = {
+    enable = true;
+    extraConfigFiles = [config.sops.secrets.matrix-oidc.path];
+    settings = {
+      server_name = "matrix.zeetech.io";
+      public_baseurl = "https://matrix.zeetech.io/";
+      enable_registration = false;
+      database = {
+        name = "psycopg2";
+        args = {
+          database = "matrix-synapse";
+          user = "matrix-synapse";
+        };
+      };
+      listeners = [
+        {
+          port = 8008;
+          bind_addresses = ["127.0.0.1"];
+          type = "http";
+          tls = false;
+          x_forwarded = true;
+          resources = [
+            {
+              names = ["client" "federation"];
+              compress = false;
+            }
+          ];
+        }
+      ];
+    };
+  };
+
+  # Element is static; only its local Caddy listener is needed in addition to
+  # the package. Public traffic arrives through the Cloudflare tunnel.
+  services.caddy.virtualHosts."http://chat.zeetech.io:4019" = {
+    extraConfig = ''
+      root * ${elementWeb}
+      encode zstd gzip
+      file_server
+      header {
+        -Server
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Content-Type-Options nosniff
+      }
+    '';
+  };
+
+  systemd.services = {
+    pocket-id.unitConfig.RequiresMountsFor = "/zdata/pocket-id";
+    vikunja.unitConfig.RequiresMountsFor = "/var/lib/vikunja";
+    docker-kitchenowl.unitConfig.RequiresMountsFor = "/zdata/kitchenowl";
+    docker-stirling-pdf.unitConfig.RequiresMountsFor = "/zdata/stirling-pdf";
+    matrix-synapse.unitConfig.RequiresMountsFor = "/var/lib/matrix-synapse";
+  };
 
   # personal Phoenix apps fronted by the cloudflare tunnel below; secrets are
   # decrypted from secrets/yby (see SECRETS.md), never stored in plaintext
@@ -514,6 +700,11 @@ in {
     "zdata/atuin" = "/zdata/atuin";
     "zdata/leafwiki" = "/zdata/leafwiki";
     "zdata/ocular" = "/zdata/ocular";
+    "zdata/pocket-id" = "/zdata/pocket-id";
+    "zdata/vikunja" = "/var/lib/vikunja";
+    "zdata/kitchenowl" = "/zdata/kitchenowl";
+    "zdata/stirling-pdf" = "/zdata/stirling-pdf";
+    "zdata/matrix-synapse" = "/var/lib/matrix-synapse";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
     "zdata/backups-eveo" = "/zdata/backups-eveo";
@@ -530,6 +721,12 @@ in {
       "/zdata/leafwiki"
       "/zdata/ocular"
       "/zdata/ai-memory"
+      "/zdata/pocket-id"
+      "/var/lib/vikunja"
+      "/zdata/kitchenowl"
+      "/zdata/stirling-pdf"
+      "/var/lib/matrix-synapse"
+      "/zdata/backups/postgresql"
       "/zdata/knot"
       "/var/lib/spindle"
       "/zdata/tela"
@@ -552,6 +749,10 @@ in {
       "/zdata/ocular/LOCK"
       "/zdata/ai-memory/models"
       "/zdata/ai-memory/logs"
+      # Stirling writes verified SQL exports to backup/db daily. Do
+      # not rely on copying the live H2 database while PDF jobs are running.
+      "/zdata/stirling-pdf/stirling-pdf-DB*"
+      "/zdata/stirling-pdf/heap_dumps"
     ];
     sqliteDbs = {
       pesque = "/zdata/pesque/pesque.db";
@@ -567,6 +768,9 @@ in {
       quintal = "/zdata/quintal/quintal.db";
       atuin = "/zdata/atuin/config/atuin.db";
       spindle = "/var/lib/spindle/spindle.db";
+      pocket-id = "/zdata/pocket-id/data/pocket-id.db";
+      vikunja = "/var/lib/vikunja/vikunja.db";
+      kitchenowl = "/zdata/kitchenowl/database.db";
     };
     targets = {
       peer = {
@@ -630,6 +834,12 @@ in {
       "paintbox.zeetech.io" = "http://localhost:4012";
       "tela.zeetech.io" = "http://localhost:4013";
       "quintal.blog.br" = "http://localhost:4016";
+      "id.zeetech.io" = "http://localhost:1411";
+      "tasks.zeetech.io" = "http://localhost:3456";
+      "recipes.zeetech.io" = "http://localhost:4017";
+      "pdf.zeetech.io" = "http://localhost:4018";
+      "chat.zeetech.io" = "http://localhost:4019";
+      "matrix.zeetech.io" = "http://localhost:8008";
     };
   };
 
