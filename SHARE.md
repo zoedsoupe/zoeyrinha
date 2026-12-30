@@ -180,7 +180,7 @@ state:
 - Pocket ID, Vikunja, and KitchenOwl SQLite databases are copied online with
   SQLite `.backup` before every Restic run.
 - Synapse's PostgreSQL database is dumped nightly at 01:15 to
-  `/zdata/backups/postgresql`; its keys, configuration, and media are under
+  `/var/backup/postgresql`; its keys, configuration, and media are under
   `/var/lib/matrix-synapse`.
 - Stirling PDF writes its verified SQL export daily to
   `/zdata/stirling-pdf/backup/db`. Restic excludes the live H2 database files.

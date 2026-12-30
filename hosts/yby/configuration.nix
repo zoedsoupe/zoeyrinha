@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -511,7 +512,7 @@ in {
   services.postgresqlBackup = {
     enable = true;
     databases = ["matrix-synapse"];
-    location = "/zdata/backups/postgresql";
+    location = "/var/backup/postgresql";
     startAt = "*-*-* 01:15:00";
   };
 
@@ -563,12 +564,50 @@ in {
   };
 
   systemd.services = {
-    pocket-id.unitConfig.RequiresMountsFor = "/zdata/pocket-id";
-    vikunja.unitConfig.RequiresMountsFor = "/var/lib/vikunja";
+    pocket-id = {
+      unitConfig.RequiresMountsFor = "/zdata/pocket-id";
+      # ZFS mounts cover the directory prepared by tmpfiles during activation.
+      # Repair ownership only after RequiresMountsFor has satisfied the mount.
+      serviceConfig.ExecStartPre = [
+        "+${pkgs.coreutils}/bin/install -d -m 0755 -o pocket-id -g pocket-id /zdata/pocket-id/data"
+      ];
+    };
+    vikunja = {
+      unitConfig.RequiresMountsFor = "/var/lib/vikunja";
+      serviceConfig = {
+        # DynamicUser tries to migrate a mounted public StateDirectory into
+        # /var/lib/private and fails with EBUSY. A fixed service account also
+        # gives the SQLite files stable ownership across rebuilds.
+        DynamicUser = lib.mkForce false;
+        User = "vikunja";
+        Group = "vikunja";
+        ExecStartPre = [
+          "+${pkgs.coreutils}/bin/install -d -m 0755 -o vikunja -g vikunja /var/lib/vikunja"
+        ];
+      };
+    };
     docker-kitchenowl.unitConfig.RequiresMountsFor = "/zdata/kitchenowl";
     docker-stirling-pdf.unitConfig.RequiresMountsFor = "/zdata/stirling-pdf";
-    matrix-synapse.unitConfig.RequiresMountsFor = "/var/lib/matrix-synapse";
+    postgresqlBackup-matrix-synapse = {
+      unitConfig.RequiresMountsFor = "/var/backup/postgresql";
+      serviceConfig.ExecStartPre = [
+        "+${pkgs.coreutils}/bin/install -d -m 0750 -o postgres -g postgres /var/backup/postgresql"
+      ];
+    };
+    matrix-synapse = {
+      unitConfig.RequiresMountsFor = "/var/lib/matrix-synapse";
+      serviceConfig.ExecStartPre = lib.mkBefore [
+        "+${pkgs.coreutils}/bin/install -d -m 0750 -o matrix-synapse -g matrix-synapse /var/lib/matrix-synapse"
+      ];
+    };
   };
+
+  users.users.vikunja = {
+    isSystemUser = true;
+    group = "vikunja";
+    home = "/var/lib/vikunja";
+  };
+  users.groups.vikunja = {};
 
   # personal Phoenix apps fronted by the cloudflare tunnel below; secrets are
   # decrypted from secrets/yby (see SECRETS.md), never stored in plaintext
@@ -705,6 +744,7 @@ in {
     "zdata/kitchenowl" = "/zdata/kitchenowl";
     "zdata/stirling-pdf" = "/zdata/stirling-pdf";
     "zdata/matrix-synapse" = "/var/lib/matrix-synapse";
+    "zdata/postgresql-backup" = "/var/backup/postgresql";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
     "zdata/backups-eveo" = "/zdata/backups-eveo";
@@ -726,7 +766,7 @@ in {
       "/zdata/kitchenowl"
       "/zdata/stirling-pdf"
       "/var/lib/matrix-synapse"
-      "/zdata/backups/postgresql"
+      "/var/backup/postgresql"
       "/zdata/knot"
       "/var/lib/spindle"
       "/zdata/tela"
