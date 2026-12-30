@@ -12,7 +12,7 @@
 
   elementWeb = pkgs.element-web.override {
     conf = {
-      brand = "Yby Community";
+      brand = "solaria";
       default_theme = "dark";
       default_server_config = {
         "m.homeserver" = {
