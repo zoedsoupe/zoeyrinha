@@ -137,7 +137,9 @@ The yby files retain the variable names already consumed by their services:
   The callback is `https://varanda.zeetech.io/auth/callback`. During initial
   installation, keep the credentials as `REPLACE_AFTER_POCKET_ID_SETUP` until
   the client exists.
-- `oauth2-proxy.env`: `OAUTH2_PROXY_COOKIE_SECRET` (random),
+- `oauth2-proxy.env`: `OAUTH2_PROXY_COOKIE_SECRET` (exactly 16, 24, or 32
+  bytes/chars; generate 32 chars with `openssl rand -base64 24`. Base64 of 32
+  bytes yields 44 chars and is rejected by oauth2-proxy),
   `OAUTH2_PROXY_CLIENT_ID`, and `OAUTH2_PROXY_CLIENT_SECRET` from the
   oauth2-proxy Pocket ID client. The callback is
   `https://auth.zeetech.io/oauth2/callback`. During initial installation, keep
