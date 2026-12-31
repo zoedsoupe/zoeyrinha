@@ -1107,11 +1107,11 @@
     "varanda": {
       "flake": false,
       "locked": {
-        "lastModified": 1798748582,
-        "narHash": "sha256-5gfDls0kBpnXZqvaFtbLVNzPYgbEdW17CA6GWlwmIac=",
+        "lastModified": 1798749349,
+        "narHash": "sha256-mZwwNLdBDki4rmyhil6pT2Vv1vpcDd2cXjfsRiHg1UU=",
         "owner": "zoedsoupe",
         "repo": "varanda",
-        "rev": "c1b04a8cf685677143cafd59b099188ae3e86041",
+        "rev": "d1a4e0b1d4234a69d8d2151e0386cbe9043ea5de",
         "type": "github"
       },
       "original": {
