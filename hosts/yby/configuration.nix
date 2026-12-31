@@ -353,7 +353,7 @@ in {
   # self-hosted atproto PDS, built from the release in the pesque flake
   services.beam.containers.pesque = {
     enable = true;
-    image = "ghcr.io/zeeetech/pesque:1.23.0";
+    image = "ghcr.io/zeeetech/pesque:1.24.0";
     uid = 991;
     gid = 989;
     dataDir = "/zdata/pesque";
@@ -376,6 +376,7 @@ in {
       smtp_username = "pds@zeetech.io";
       blob_upload_limit = "104857600";
       admin_dids = knotOwnerDid;
+      default_appview = "did:web:api.bsky.app#bsky_appview";
       # eveo's caddy forwards the real client ip over the tailnet (100.64.0.1);
       # include docker bridge nat so X-Forwarded-For is honored instead of
       # collapsing every relay onto one firehose/rate-limit bucket
