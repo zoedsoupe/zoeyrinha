@@ -52,6 +52,10 @@
       inputs.beam-overlay.follows = "beam-overlay";
     };
 
+    varanda = {
+      url = "github:zoedsoupe/varanda";
+      flake = false;
+    };
     pitaco = {
       url = "github:zoedsoupe/pitaco";
       flake = false;

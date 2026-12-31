@@ -50,6 +50,8 @@ sops secrets/yby/vikunja.env
 sops secrets/yby/kitchenowl.env
 sops secrets/yby/stirling-pdf.env
 sops secrets/yby/matrix-oidc.yaml
+sops secrets/yby/varanda.env
+sops secrets/yby/oauth2-proxy.env
 sops secrets/yby/ocular.env
 sops secrets/yby/paintbox.env
 sops secrets/yby/pitaco.env
@@ -130,6 +132,16 @@ The yby files retain the variable names already consumed by their services:
 - `matrix-oidc.yaml`: Synapse's complete `oidc_providers` list, including the
   Pocket ID client ID/secret and user mapping. Replace only the two
   `REPLACE_AFTER_POCKET_ID_SETUP` values during initial setup.
+- `varanda.env`: `SECRET_KEY_BASE` (random, at least 64 bytes),
+  `OIDC_CLIENT_ID`, and `OIDC_CLIENT_SECRET` from Varanda's Pocket ID client.
+  The callback is `https://varanda.zeetech.io/auth/callback`. During initial
+  installation, keep the credentials as `REPLACE_AFTER_POCKET_ID_SETUP` until
+  the client exists.
+- `oauth2-proxy.env`: `OAUTH2_PROXY_COOKIE_SECRET` (random),
+  `OAUTH2_PROXY_CLIENT_ID`, and `OAUTH2_PROXY_CLIENT_SECRET` from the
+  oauth2-proxy Pocket ID client. The callback is
+  `https://auth.zeetech.io/oauth2/callback`. During initial installation, keep
+  the credentials as `REPLACE_AFTER_POCKET_ID_SETUP` until the client exists.
 - `ocular.env`: `GENESIS_JWT_SECRET` (random 32+ byte secret) and
   `GENESIS_CREATE_USERS` (comma-separated `user1!:pass1,user2:pass2`; `!` marks
   admin, idempotent on restart, passwords 8-64 chars without `,` or `:`).

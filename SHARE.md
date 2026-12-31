@@ -1,23 +1,31 @@
 # Sharing yby
 
 Public services for the small community on yby. They do not require Tailscale,
-and public signups are closed. Pocket ID is the identity provider for Vikunja,
-KitchenOwl, Stirling PDF, and Matrix/Element.
+and public signups are closed. Varanda at <https://varanda.zeetech.io> is the
+discovery home for the community. Pocket ID is the identity provider for
+Vikunja, KitchenOwl, Stirling PDF, Matrix/Element, and Varanda, and it protects
+Caderno/LeafWiki and Rascunho/Excalidraw through oauth2-proxy. Pesque/PDS has
+its own account management and is listed publicly on Varanda without Pocket ID.
 
 | Service | URL | Purpose |
 | --- | --- | --- |
+| Varanda | <https://varanda.zeetech.io> | Discovery and home for community services |
 | Pocket ID | <https://id.zeetech.io> | Accounts, passkeys, invitations, and SSO |
 | Vikunja | <https://tasks.zeetech.io> | Projects, tasks, and teams |
 | KitchenOwl | <https://recipes.zeetech.io> | Recipes, shopping lists, and households |
 | Stirling PDF | <https://pdf.zeetech.io> | PDF tools |
 | Element | <https://chat.zeetech.io> | Matrix web client |
 | Synapse | <https://matrix.zeetech.io> | Matrix homeserver for Element and mobile clients |
+| Caderno (LeafWiki) | <https://docs.zeetech.io> | Community Markdown wiki, behind Pocket ID |
+| Rascunho (Excalidraw) | <https://draw.zeetech.io> | Shared whiteboard, behind Pocket ID |
+| oauth2-proxy | <https://auth.zeetech.io> | Pocket ID forward-auth for Caderno and Rascunho |
+| Pesque (PDS) | <https://pds.zeetech.io> | Public AT Protocol PDS with its own accounts |
 
 ## One-time installation
 
 ### 1. Publish DNS and deploy
 
-Add the six public names to the existing Cloudflare tunnel's DNS routes:
+Add the ten public names to the existing Cloudflare tunnel's DNS routes:
 
 ```sh
 cloudflared tunnel route dns yby id.zeetech.io
@@ -26,9 +34,13 @@ cloudflared tunnel route dns yby recipes.zeetech.io
 cloudflared tunnel route dns yby pdf.zeetech.io
 cloudflared tunnel route dns yby chat.zeetech.io
 cloudflared tunnel route dns yby matrix.zeetech.io
+cloudflared tunnel route dns yby varanda.zeetech.io
+cloudflared tunnel route dns yby auth.zeetech.io
+cloudflared tunnel route dns yby draw.zeetech.io
+cloudflared tunnel route dns yby docs.zeetech.io
 ```
 
-Deploy yby normally. Pocket ID can be initialized immediately. The other four
+Deploy yby normally. Pocket ID can be initialized immediately. The other six
 OIDC configurations intentionally contain placeholders until their clients
 are created in the next step.
 
@@ -46,8 +58,8 @@ a valid signup token created by an administrator.
 ### 3. Register the OIDC clients
 
 In Pocket ID, open **Settings -> Administration -> OIDC clients** and create
-four confidential clients. Request the `openid`, `profile`, and `email`
-scopes. Use these exact callback URLs:
+six confidential clients. Request the `openid`, `profile`, and `email` scopes;
+Varanda and oauth2-proxy also request `groups`. Use these exact callback URLs:
 
 | Client | Callback URL(s) |
 | --- | --- |
@@ -55,9 +67,16 @@ scopes. Use these exact callback URLs:
 | KitchenOwl | `https://recipes.zeetech.io/signin/redirect` and `kitchenowl:/signin/redirect` |
 | Stirling PDF | `https://pdf.zeetech.io/login/oauth2/code/pocketid` |
 | Matrix/Synapse | `https://matrix.zeetech.io/_synapse/client/oidc/callback` |
+| Varanda | `https://varanda.zeetech.io/auth/callback` |
+| oauth2-proxy | `https://auth.zeetech.io/oauth2/callback` |
 
 KitchenOwl uses `client_secret_post` for token authentication. The other
 clients can use Pocket ID's default confidential-client method.
+
+Varanda and oauth2-proxy use the `groups` scope. Any authenticated Pocket ID
+user belongs to `community` in Varanda and in forward-auth, so every community
+account can reach Caderno and Rascunho. The `admin` group controls only Oficina
+in Varanda; it does not change access to the other services.
 
 Copy each generated client ID and secret into the corresponding encrypted
 file, replacing both `REPLACE_AFTER_POCKET_ID_SETUP` values:
@@ -69,6 +88,8 @@ sops secrets/yby/vikunja.env
 sops secrets/yby/kitchenowl.env
 sops secrets/yby/stirling-pdf.env
 sops secrets/yby/matrix-oidc.yaml
+sops secrets/yby/varanda.env
+sops secrets/yby/oauth2-proxy.env
 ```
 
 - Vikunja: `VIKUNJA_AUTH_OPENID_PROVIDERS_POCKETID_CLIENTID` and
@@ -77,6 +98,8 @@ sops secrets/yby/matrix-oidc.yaml
 - Stirling PDF: `SECURITY_OAUTH2_CLIENTID` and
   `SECURITY_OAUTH2_CLIENTSECRET`.
 - Matrix: `client_id` and `client_secret` under `oidc_providers`.
+- Varanda: `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`.
+- oauth2-proxy: `OAUTH2_PROXY_CLIENT_ID` and `OAUTH2_PROXY_CLIENT_SECRET`.
 
 Deploy yby again. Secret changes restart the affected services. Then test one
 OIDC login at each URL before inviting everyone.

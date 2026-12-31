@@ -52,6 +52,20 @@
       mixDepsHash = "sha256-LE21sKdjAXoi4KjPtPmU9dbHeqClmf4H2biNydkzX60=";
     });
 
+  varandaRelease = pkgs.beam-overlay.mkMixRelease {
+    toolchain = beamToolchain;
+    pname = "varanda";
+    version = "0.1.0";
+    src = inputs.varanda;
+    mixDepsHash = "sha256-/vSjEmxbNuVwfn/OSYQRRtgBVn6JFw3z+/JWDG5XqbI=";
+  };
+
+  varandaCatalog = pkgs.writeText "varanda-apps.json" (
+    builtins.toJSON (
+      builtins.fromJSON (builtins.readFile "${inputs.varanda}/priv/apps.json")
+    )
+  );
+
   # the pesque account that owns the knot. the first admin is the owner the
   # knot advertises to the appview, and Tangled's registration checks it, so it
   # has to be the account's real did:plc
@@ -154,9 +168,11 @@ in {
       tela = mkEnvSecret "tela" ["tela.service"];
       pitaco = mkEnvSecret "pitaco" ["pitaco.service"];
       paintbox = mkEnvSecret "paintbox" ["paintbox.service"];
+      varanda = mkEnvSecret "varanda" ["varanda.service"];
       taina = mkEnvSecret "taina" ["taina.service"];
       quintal = mkEnvSecret "quintal" ["quintal.service"];
       pocket-id = mkEnvSecret "pocket-id" ["pocket-id.service"];
+      "oauth2-proxy" = mkEnvSecret "oauth2-proxy" ["oauth2-proxy.service"];
       vikunja = mkEnvSecret "vikunja" ["vikunja.service"];
       kitchenowl = mkEnvSecret "kitchenowl" ["docker-kitchenowl.service"];
       stirling-pdf = mkEnvSecret "stirling-pdf" ["docker-stirling-pdf.service"];
@@ -336,16 +352,16 @@ in {
     allowInsecure = true;
   };
 
-  # self-hosted markdown wiki (replaces siyuan): tailnet-only behind caddy
-  # (http://docs.yby). plain http over wireguard requires allowInsecure so
-  # auth cookies work without tls.
+  # self-hosted markdown wiki (replaces siyuan), public at docs.zeetech.io
   leafwiki = {
     enable = true;
-    domain = "docs.yby";
+    domain = "docs.zeetech.io";
+    scheme = "https";
     port = 8081;
     dataDir = "/zdata/leafwiki";
     environmentFile = config.sops.secrets.leafwiki.path;
-    allowInsecure = true;
+    allowInsecure = false;
+    publicAccess = true;
     adminUsername = "zoedsoupe";
     adminEmail = "zoey@zeetech.io";
   };
@@ -472,6 +488,25 @@ in {
     };
   };
 
+  # forward-auth for apps without native OIDC. any Pocket ID account is
+  # accepted; whitelist-domain only restricts post-login redirects.
+  services.oauth2-proxy = {
+    enable = true;
+    provider = "oidc";
+    keyFile = config.sops.secrets."oauth2-proxy".path;
+    oidcIssuerUrl = "https://id.zeetech.io";
+    redirectURL = "https://auth.zeetech.io/oauth2/callback";
+    httpAddress = "http://127.0.0.1:4180";
+    scope = "openid email profile groups";
+    email.domains = ["*"];
+    cookie.domain = ".zeetech.io";
+    cookie.secure = true;
+    setXauthrequest = true;
+    reverseProxy = true;
+    trustedProxyIP = ["127.0.0.1/32"];
+    extraConfig."whitelist-domain" = ".zeetech.io";
+  };
+
   services.vikunja = {
     enable = true;
     frontendScheme = "https";
@@ -569,6 +604,44 @@ in {
         -Server
         Referrer-Policy strict-origin-when-cross-origin
         X-Content-Type-Options nosniff
+      }
+    '';
+  };
+
+  # oauth2-proxy forward-auth for apps without native OIDC. any Pocket ID
+  # account is accepted; no allowed-groups restriction is set.
+  services.caddy.virtualHosts."http://draw.zeetech.io:4021" = {
+    extraConfig = ''
+      log
+      forward_auth 127.0.0.1:4180 {
+        uri /oauth2/auth
+        header_up X-Forwarded-Method {http.request.method}
+        header_up X-Forwarded-Uri {http.request.uri}
+        copy_headers X-Auth-Request-User X-Auth-Request-Email
+      }
+      reverse_proxy 127.0.0.1:4015
+      header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+      }
+    '';
+  };
+
+  services.caddy.virtualHosts."http://docs.zeetech.io:4022" = {
+    extraConfig = ''
+      log
+      forward_auth 127.0.0.1:4180 {
+        uri /oauth2/auth
+        header_up X-Forwarded-Method {http.request.method}
+        header_up X-Forwarded-Uri {http.request.uri}
+        copy_headers X-Auth-Request-User X-Auth-Request-Email
+      }
+      reverse_proxy 127.0.0.1:8081
+      header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
       }
     '';
   };
@@ -681,6 +754,20 @@ in {
         RELEASE_NODE = "paintbox@127.0.0.1";
       };
       environmentFiles = [config.sops.secrets.paintbox.path];
+    };
+
+    varanda = {
+      enable = true;
+      package = varandaRelease;
+      command = "bin/varanda start";
+      environment = {
+        PUBLIC_URL = "https://varanda.zeetech.io";
+        PORT = "4020";
+        CATALOG_PATH = "${varandaCatalog}";
+        RELEASE_DISTRIBUTION = "none";
+        RELEASE_COOKIE = "varanda";
+      };
+      environmentFiles = [config.sops.secrets.varanda.path];
     };
   };
 
@@ -890,6 +977,10 @@ in {
       "pdf.zeetech.io" = "http://localhost:4018";
       "chat.zeetech.io" = "http://localhost:4019";
       "matrix.zeetech.io" = "http://localhost:8008";
+      "auth.zeetech.io" = "http://localhost:4180";
+      "draw.zeetech.io" = "http://localhost:4021";
+      "docs.zeetech.io" = "http://localhost:4022";
+      "varanda.zeetech.io" = "http://localhost:4020";
     };
   };
 

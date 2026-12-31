@@ -800,6 +800,7 @@
         "tangled": "tangled",
         "unstable": "unstable",
         "uwu-colors": "uwu-colors",
+        "varanda": "varanda",
         "wakatime-ls": "wakatime-ls",
         "zoeyrinha-web": "zoeyrinha-web"
       }
@@ -1100,6 +1101,22 @@
       "original": {
         "owner": "q60",
         "repo": "uwu_colors",
+        "type": "github"
+      }
+    },
+    "varanda": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798747232,
+        "narHash": "sha256-ODP7vQ0ke/FMYm0cIHTkqo1C4yIgYsU78F/ahuu9oqI=",
+        "owner": "zoedsoupe",
+        "repo": "varanda",
+        "rev": "fd16a7dfb90bc458c302993e877d07e5a6b7f41f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zoedsoupe",
+        "repo": "varanda",
         "type": "github"
       }
     },
