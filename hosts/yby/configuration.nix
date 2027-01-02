@@ -176,7 +176,7 @@ in {
       vikunja = mkEnvSecret "vikunja" ["vikunja.service"];
       kitchenowl = mkEnvSecret "kitchenowl" ["docker-kitchenowl.service"];
       stirling-pdf = mkEnvSecret "stirling-pdf" ["docker-stirling-pdf.service"];
-      jhene-portfolio = mkEnvSecret "jhene-portfolio" ["docker-jhene-portfolio.service"];
+      jhene-portfolio = mkEnvSecret "jhene-portifolio" ["docker-jhene-portfolio.service"];
       matrix-oidc = {
         sopsFile = ../../secrets/yby/matrix-oidc.yaml;
         format = "yaml";
