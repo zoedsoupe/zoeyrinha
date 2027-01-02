@@ -176,6 +176,7 @@ in {
       vikunja = mkEnvSecret "vikunja" ["vikunja.service"];
       kitchenowl = mkEnvSecret "kitchenowl" ["docker-kitchenowl.service"];
       stirling-pdf = mkEnvSecret "stirling-pdf" ["docker-stirling-pdf.service"];
+      jhene-portfolio = mkEnvSecret "jhene-portfolio" ["docker-jhene-portfolio.service"];
       matrix-oidc = {
         sopsFile = ../../secrets/yby/matrix-oidc.yaml;
         format = "yaml";
@@ -329,6 +330,28 @@ in {
         environmentFiles = [config.sops.secrets.stirling-pdf.path];
         extraOptions = ["--memory=4g" "--cpus=2"];
       };
+
+      jhene-portfolio = {
+        image = "ghcr.io/user-jhe/portifolio:latest";
+        ports = ["127.0.0.1:4023:4000"];
+        volumes = ["/zdata/jhene-portfolio:/data"];
+        environment = {
+          PHX_HOST = "jhene.fot.br";
+          DATABASE_PATH = "/data/portfolio.db";
+          STORAGE_DIR = "/data/uploads";
+          OIDC_ISSUER = "https://id.zeetech.io";
+          OIDC_REDIRECT_URI = "https://jhene.fot.br/auth/oidc/callback";
+          ADMIN_EMAILS = "jhenifermendesj@gmail.com,zoey@zeetech.io";
+          R2_BUCKET = "jhene-portfolio";
+          SMTP_HOST = "mail.zeetech.io";
+          SMTP_PORT = "587";
+          SMTP_FROM_EMAIL = "portfolio@jhene.fot.br";
+          SMTP_FROM_NAME = "jhene fotografia";
+          NOTIFY_EMAIL = "jhenifermendesj@gmail.com";
+          TZ = "America/Sao_Paulo";
+        };
+        environmentFiles = [config.sops.secrets.jhene-portfolio.path];
+      };
     };
   };
 
@@ -337,6 +360,8 @@ in {
     "d /zdata/vaultwarden 0750 root root - -"
     "d /zdata/kitchenowl 0750 1000 1000 - -"
     "d /zdata/stirling-pdf 0750 1000 1000 - -"
+    "d /zdata/jhene-portfolio 0750 1000 1000 - -"
+    "d /zdata/jhene-portfolio/uploads 0750 1000 1000 - -"
     "d /var/lib/matrix-synapse 0750 matrix-synapse matrix-synapse - -"
     "L+ /var/lib/spindle/images/nixos - - - - ${inputs.tangled.packages.x86_64-linux.spindle-nixos-image}"
   ];
@@ -844,6 +869,7 @@ in {
     "zdata/postgresql-backup" = "/var/backup/postgresql";
     "zdata/vaultwarden" = "/zdata/vaultwarden";
     "zdata/tela" = "/zdata/tela";
+    "zdata/jhene-portfolio" = "/zdata/jhene-portfolio";
     "zdata/backups-eveo" = "/zdata/backups-eveo";
   };
 
@@ -870,6 +896,7 @@ in {
       "/zdata/pitaco"
       "/zdata/quintal"
       "/zdata/atuin/config"
+      "/zdata/jhene-portfolio"
     ];
     exclude = [
       "/zdata/pesque/pesque.sock"
@@ -908,6 +935,7 @@ in {
       pocket-id = "/zdata/pocket-id/data/pocket-id.db";
       vikunja = "/var/lib/vikunja/vikunja.db";
       kitchenowl = "/zdata/kitchenowl/database.db";
+      jhene-portfolio = "/zdata/jhene-portfolio/portfolio.db";
     };
     targets = {
       peer = {
@@ -981,6 +1009,7 @@ in {
       "draw.zeetech.io" = "http://localhost:4021";
       "docs.zeetech.io" = "http://localhost:4022";
       "varanda.zeetech.io" = "http://localhost:4020";
+      "jhene.fot.br" = "http://localhost:4023";
     };
   };
 
