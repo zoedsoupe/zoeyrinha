@@ -72,6 +72,11 @@
       inputs.beam-overlay.follows = "beam-overlay";
     };
 
+    arquivo-jhene = {
+      url = "github:zoedsoupe/arquivo-jhene";
+      inputs.nixpkgs.follows = "nixos";
+    };
+
     wakatime-ls = {
       url = "github:mrnossiom/wakatime-ls";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -20,6 +20,26 @@
         "type": "github"
       }
     },
+    "arquivo-jhene": {
+      "inputs": {
+        "nixpkgs": [
+          "nixos"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798907565,
+        "narHash": "sha256-+V9q15fP1QUwvQaXIKncZCtCPj9Gonk1mg5tBvnWUBQ=",
+        "owner": "zoedsoupe",
+        "repo": "arquivo-jhene",
+        "rev": "04da9d3001b9652ca528b3237a06d5938878bf1a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "zoedsoupe",
+        "repo": "arquivo-jhene",
+        "type": "github"
+      }
+    },
     "bat-themes": {
       "flake": false,
       "locked": {
@@ -756,6 +776,7 @@
     "root": {
       "inputs": {
         "ai-memory": "ai-memory",
+        "arquivo-jhene": "arquivo-jhene",
         "bat-themes": "bat-themes",
         "beam-overlay": "beam-overlay",
         "darwin": "darwin",

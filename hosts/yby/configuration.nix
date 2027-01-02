@@ -633,6 +633,21 @@ in {
     '';
   };
 
+  # Static affective archive site built via flake input (Vite + React).
+  services.caddy.virtualHosts."http://arquivo.jhene.fot.br:4024" = {
+    extraConfig = ''
+      root * ${inputs.arquivo-jhene.packages.${pkgs.stdenv.hostPlatform.system}.default}
+      encode zstd gzip
+      try_files {path} /index.html
+      file_server
+      header {
+        -Server
+        Referrer-Policy strict-origin-when-cross-origin
+        X-Content-Type-Options nosniff
+      }
+    '';
+  };
+
   # oauth2-proxy forward-auth for apps without native OIDC. any Pocket ID
   # account is accepted; no allowed-groups restriction is set.
   services.caddy.virtualHosts."http://draw.zeetech.io:4021" = {
@@ -1010,6 +1025,7 @@ in {
       "docs.zeetech.io" = "http://localhost:4022";
       "varanda.zeetech.io" = "http://localhost:4020";
       "jhene.fot.br" = "http://localhost:4023";
+      "arquivo.jhene.fot.br" = "http://localhost:4024";
     };
   };
 
